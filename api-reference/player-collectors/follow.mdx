@@ -1,0 +1,193 @@
+---
+title: "Follow"
+sidebarTitle: "Follow"
+description: "Agrega un collector a los álbumes seguidos por un player creando la relación player_collector."
+---
+
+## Endpoint
+
+```http
+POST /players/:playerId/albums/:collectorId
+```
+
+## Descripción
+
+Este endpoint permite que un **player agregue un collector a su lista de álbumes seguidos**. Crea el vínculo en `player_collector` que otros servicios usan como prerequisito antes de permitir operaciones sobre cards de ese collector (por ejemplo, [Add](/api-reference/player-inventory/add), [Trade](/api-reference/player-inventory/trade) y [Gift](/api-reference/player-inventory/gift)).
+
+<Info>
+  Este endpoint no cuenta con body. Tanto `playerId` como `collectorId` se toman directamente de los parámetros de la ruta.
+</Info>
+
+Relación creada conceptualmente:
+
+```text
+Player
+   ↓
+player_collector   ← se crea el registro
+   ↓
+Collector
+```
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Valida que el player y el collector existan y crea el registro en `player_collector` que representa el follow.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No modifica el collector ni las cards. No admite duplicar el follow: si el player ya sigue el collector, devuelve `DUPLICATE_VALUE`.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** únicamente `player_collector` (creación del vínculo).
+
+**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+
+## Parámetros de ruta
+
+<ParamField path="playerId" type="number" required>
+  Identificador del player que agrega el collector.
+</ParamField>
+
+<ParamField path="collectorId" type="number" required>
+  Identificador del collector que se desea agregar.
+</ParamField>
+
+### Ejemplo
+
+```http
+POST /players/7/albums/20
+```
+
+Significa: el player `7` agrega el collector `20` a sus álbumes.
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  Retorna los datos de la relación creada en `player_collector`.
+</ResponseField>
+
+### Estructura de la respuesta
+
+<ResponseField name="playerCollectorId" type="number">
+  Identificador del nuevo registro creado en `player_collector`.
+</ResponseField>
+
+<ResponseField name="playerId" type="number">
+  Player que agregó el collector.
+</ResponseField>
+
+<ResponseField name="collector" type="object">
+  Collector agregado.
+
+  <Expandable title="Propiedades">
+    <ResponseField name="id" type="number">
+      Identificador del collector.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      Nombre del collector.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "playerCollectorId": 15,
+  "playerId": 7,
+  "collector": {
+    "id": 20,
+    "name": "Pokemon"
+  }
+}
+```
+
+## Errores
+
+Todos los errores comparten la misma estructura:
+
+```json
+{
+  "status": "error",
+  "code": "<CODE>",
+  "message": "<mensaje>"
+}
+```
+
+### Validaciones del servicio
+
+Origen: PostgreSQL, `ERRCODE 22023`.
+
+<Warning>
+  **`INVALID_DATA`** — Los parámetros de ruta no cumplen con las reglas de validación.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Player id is required` | Falta `playerId` en la ruta. |
+| `Player id must be greater than zero` | `playerId` no es un entero positivo. |
+| `Collector id is required` | Falta `collectorId` en la ruta. |
+| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
+
+```json INVALID_DATA
+{
+  "status": "error",
+  "code": "INVALID_DATA",
+  "message": "Collector id must be greater than zero"
+}
+```
+
+### Recursos inexistentes
+
+Origen: PostgreSQL, `ERRCODE P0002`.
+
+<Warning>
+  **`NO_DATA_FOUND`** — El player o el collector no existen.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Player not found` | El `playerId` no corresponde a ningún player existente. |
+| `Collector not found` | El `collectorId` no corresponde a ningún collector existente. |
+
+```json NO_DATA_FOUND
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "Player not found"
+}
+```
+
+### Conflictos de unicidad
+
+Origen: PostgreSQL, `ERRCODE 23505`.
+
+<Warning>
+  **`DUPLICATE_VALUE`** — El player ya tiene agregado ese collector.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `The player has already added this album` | Ya existe un registro en `player_collector` para la combinación `playerId + collectorId`. |
+
+```json DUPLICATE_VALUE
+{
+  "status": "error",
+  "code": "DUPLICATE_VALUE",
+  "message": "The player has already added this album"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Prerequisito para inventario:** este follow es requerido antes de operaciones de inventario que involucren cards del collector, tanto para el player origen como para el destino en [Trade](/api-reference/player-inventory/trade) y [Gift](/api-reference/player-inventory/gift).
+- **Unicidad de la relación:** un mismo `playerId + collectorId` no puede repetirse. Un segundo intento devuelve `DUPLICATE_VALUE`.
+- **Sin body:** los identificadores viajan exclusivamente por parámetros de ruta.
+- **Reversible:** el follow puede revertirse con [Unfollow](/api-reference/player-collectors/unfollow), que elimina el registro de `player_collector` sin tocar al collector ni al player.

@@ -1,0 +1,174 @@
+---
+title: "FindOne"
+sidebarTitle: "FindOne"
+description: "Retorna los atributos de una card específica manteniendo el contrato de FindAll."
+---
+
+## Endpoint
+
+```http
+GET /attributes/card/:cardId
+```
+
+## Descripción
+
+Este endpoint devuelve los **atributos de una card específica**, junto con la identidad mínima del collector al que pertenece. La respuesta mantiene el mismo contrato que [FindAll](/api-reference/attributes/find-all): `cards` sigue siendo un arreglo, pero contiene únicamente la card consultada.
+
+<Info>
+  Si la card existe pero no tiene atributos cargados, `attributes` se devuelve como arreglo vacío (`[]`).
+</Info>
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Lee y devuelve los atributos de una card puntual junto con la identidad de su collector.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No modifica ningún recurso. No devuelve otras cards del mismo collector.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** sin modificaciones (solo lectura).
+
+**Restricciones:** sin restricciones de acceso.
+
+## Parámetros de ruta
+
+<ParamField path="cardId" type="number" required>
+  Identificador único de la card cuyos atributos se quieren consultar.
+</ParamField>
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  Retorna los atributos de la card solicitada.
+</ResponseField>
+
+### Estructura de la respuesta
+
+La estructura es la misma que [FindAll](/api-reference/attributes/find-all#estructura-de-la-respuesta), con la diferencia de que `cards` contiene un único elemento: la card referenciada por `cardId`.
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "collector": {
+    "id": 20,
+    "name": "Pokemon"
+  },
+  "cards": [
+    {
+      "codeCard": 1,
+      "name": "Pikachu",
+      "attributes": [
+        {
+          "id": 10,
+          "label": "DEF",
+          "value": "50",
+          "cardId": 1,
+          "dataType": "INTEGER",
+          "imageUrl": null,
+          "templateId": 3,
+          "templateSlotId": 2
+        },
+        {
+          "id": 11,
+          "label": null,
+          "value": "5.5",
+          "cardId": 1,
+          "dataType": "DECIMAL",
+          "imageUrl": "https://.../mana.png",
+          "templateId": 3,
+          "templateSlotId": 3
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Ejemplo de respuesta — card sin atributos
+
+Si la card existe pero no tiene atributos cargados, la respuesta mantiene el mismo contrato con `attributes: []`.
+
+```json 200 OK
+{
+  "collector": {
+    "id": 20,
+    "name": "Pokemon"
+  },
+  "cards": [
+    {
+      "codeCard": 1,
+      "name": "Pikachu",
+      "attributes": []
+    }
+  ]
+}
+```
+
+## Errores
+
+Todos los errores comparten la misma estructura:
+
+```json
+{
+  "status": "error",
+  "code": "<CODE>",
+  "message": "<mensaje>"
+}
+```
+
+### Validaciones del servicio
+
+Origen: PostgreSQL, `ERRCODE 22023`.
+
+<Warning>
+  **`INVALID_DATA`** — El `cardId` recibido no cumple con las reglas de validación.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Card id is required` | Falta el parámetro `cardId` en la ruta. |
+| `Card id must be greater than zero` | `cardId` no es un entero positivo. |
+
+```json INVALID_DATA
+{
+  "status": "error",
+  "code": "INVALID_DATA",
+  "message": "Card id must be greater than zero"
+}
+```
+
+### Recurso inexistente
+
+Origen: PostgreSQL, `ERRCODE P0002`.
+
+<Warning>
+  **`NO_DATA_FOUND`** — La card referenciada no existe.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Card not found` | El `cardId` indicado no corresponde a ninguna card existente. |
+
+```json NO_DATA_FOUND
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "Card not found"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Contrato consistente con `FindAll`:** la respuesta mantiene `cards` como arreglo, aunque contenga una sola card, para facilitar consumidores compartidos.
+- **Card sin atributos:** si la card existe pero no tiene atributos, `attributes` se devuelve como arreglo vacío.
+- **Alcance acotado:** el servicio solo devuelve los datos de la card referenciada. No incluye el resto de cards del collector.
+- **Collector derivado:** el `collector` se obtiene a partir de la card consultada; no es necesario pasarlo por parámetro.

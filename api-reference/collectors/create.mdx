@@ -1,7 +1,7 @@
 ---
 title: "Create"
 sidebarTitle: "Create"
-description: "Crea un nuevo collector (álbum) en el sistema."
+description: "Crea un nuevo collector (álbum) asociado a un tipo de collector y sus categorías."
 ---
 
 ## Endpoint
@@ -12,21 +12,31 @@ POST /collectors
 
 ## Descripción
 
-Este endpoint permite **crear un nuevo collector**, asociándolo a una o más categorías y, opcionalmente, definiendo un set personalizado de rarezas o utilizando las rarezas por defecto del sistema.
+Este endpoint permite **crear un nuevo collector**, asociándolo a una o más categorías y a un **tipo de collector** (`collectorTypeId`) que define automáticamente las rarezas aplicables al mismo.
+
+<Info>
+  Las rarezas del collector **ya no se definen desde este endpoint**. Se derivan del `collectorTypeId` elegido. Los tipos disponibles son:
+
+  - `1` — **INSTITUTIONAL**
+  - `2` — **COMMUNITY**
+  - `3` — **COMPETITIVE**
+
+  Cada tipo tiene su propia configuración de rarezas y `dropRate`. La tabla `rarities` sigue siendo la **fuente de la verdad** de las rarezas para todos los collectors existentes.
+</Info>
 
 ## Responsabilidades y alcance
 
 <CardGroup cols={2}>
   <Card title="Qué hace" icon="circle-check">
-    Persiste un nuevo collector junto con sus categorías y rarezas (personalizadas o por defecto).
+    Persiste un nuevo collector junto con sus categorías, aplicando el tipo de collector indicado (que determina sus rarezas) y quedando en estado inicial `DRAFT`.
   </Card>
 
   <Card title="Qué NO hace" icon="circle-xmark">
-    No genera cartas ni contenido derivado del collector. Solo crea el registro base.
+    No define rarezas personalizadas ni permite modificar el `dropRate` del tipo elegido. No genera cartas ni contenido derivado. No maneja transiciones de ciclo de vida (`PUBLISH`, `ARCHIVE`, `DISABLE`).
   </Card>
 </CardGroup>
 
-**Puede modificar:** crea un registro en `collectors` y sus relaciones con `categories` y `rarities`.
+**Puede modificar:** crea un registro en `collectors` y sus relaciones con `categories` y `rarities` (según el tipo).
 
 **Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
 
@@ -52,76 +62,40 @@ Este endpoint permite **crear un nuevo collector**, asociándolo a una o más ca
   Arreglo de IDs de categorías a asociar. Debe contener al menos un elemento, todos mayores a cero y sin duplicados.
 </ParamField>
 
-<ParamField body="useDefaultRarities" type="boolean" required>
-  Indica si el collector usará las rarezas por defecto del sistema (`true`) o un set personalizado (`false`).
+<ParamField body="collectorTypeId" type="number" required>
+  Tipo de collector. Determina automáticamente el set de rarezas y sus `dropRate`.
+
+  Valores admitidos:
+
+  - `1` — INSTITUTIONAL
+  - `2` — COMMUNITY
+  - `3` — COMPETITIVE
 </ParamField>
 
-<ParamField body="rarities" type="array">
-  Lista de rarezas personalizadas. **Obligatorio** cuando `useDefaultRarities` es `false`, **prohibido** cuando es `true`.
+<ParamField body="visibility" default="PRIVATE" type="string">
+  Visibilidad del collector. Valores admitidos: `PRIVATE`, `PUBLIC`.
 
-  <Expandable title="Propiedades de cada rareza">
-    <ParamField body="name" type="string" required>
-      Nombre de la rareza.
-    </ParamField>
-
-    <ParamField body="color" type="string" required>
-      Color hexadecimal asociado.
-    </ParamField>
-
-    <ParamField body="dropRate" type="number" required>
-      Probabilidad de aparición (porcentaje).
-    </ParamField>
-
-    <ParamField body="sortOrder" type="number" required>
-      Orden de visualización.
-    </ParamField>
-
-    <ParamField body="isDefault" type="boolean" required>
-      Marca la rareza como valor por defecto.
-    </ParamField>
-  </Expandable>
+  Campo **opcional**: si no se envía, la base lo define como `PRIVATE` por defecto.
 </ParamField>
 
 ### Ejemplo de request
 
 ```json
 {
-  "name": "Digimon",
-  "description": "Primera generación de Digimon",
-  "totalCards": 100,
+  "name": "Collector Prueba A1",
+  "description": "Primer collector con sistema de rareza y tipos creado",
+  "totalCards": 35,
   "imageUrl": "digimon.png",
   "categories_id": [1, 2],
-  "useDefaultRarities": false,
-  "rarities": [
-    {
-      "name": "Común",
-      "color": "#9E9E9E",
-      "dropRate": 60,
-      "sortOrder": 1,
-      "isDefault": true
-    },
-    {
-      "name": "Poco común",
-      "color": "#9E9E9E",
-      "dropRate": 25,
-      "sortOrder": 2,
-      "isDefault": true
-    },
-    {
-      "name": "Demasiado común",
-      "color": "#9E9E9E",
-      "dropRate": 15,
-      "sortOrder": 3,
-      "isDefault": true
-    }
-  ]
+  "collectorTypeId": 2,
+  "visibility": "PRIVATE"
 }
 ```
 
 ## Respuestas
 
 <ResponseField name="200 Success" type="OK">
-  El collector se creó correctamente.
+  El collector se creó correctamente en estado inicial `DRAFT`.
 </ResponseField>
 
 ### Estructura de la respuesta
@@ -154,8 +128,8 @@ Este endpoint permite **crear un nuevo collector**, asociándolo a una o más ca
 {
   "status": "success",
   "data": {
-    "id": 22,
-    "name": "Digimones"
+    "id": 25,
+    "name": "Collector Prueba A2"
   },
   "message": "Collector created successfully"
 }
@@ -181,8 +155,6 @@ Origen: PostgreSQL, `ERRCODE 22023`.
   **`INVALID_DATA`** — El payload no cumple con alguna de las reglas de validación del servicio.
 </Warning>
 
-Mensajes posibles:
-
 | `message` | Motivo |
 | --- | --- |
 | `Collector name is required` | Falta el campo `name`. |
@@ -192,18 +164,20 @@ Mensajes posibles:
 | `totalCards must be between 5 and 100` | `totalCards` fuera del rango permitido. |
 | `Collector imageUrl is required` | Falta el campo `imageUrl`. |
 | `Collector imageUrl cannot exceed 255 characters` | `imageUrl` supera los 255 caracteres. |
+| `Collector type id is required` | Falta el campo `collectorTypeId`. |
+| `Collector type id must be greater than zero` | `collectorTypeId` no es un entero positivo. |
+| `Collector type does not have rarity configuration` | El tipo de collector referenciado no tiene rarezas configuradas. |
+| `Collector type rarity drop rates must sum exactly 100` | La configuración de rarezas del tipo no suma exactamente 100 en sus `dropRate`. |
+| `Visibility must be PUBLIC or PRIVATE` | `visibility` contiene un valor distinto de `PUBLIC` o `PRIVATE`. |
 | `At least one category is required` | `categories_id` vacío o ausente. |
 | `Category ids must be greater than zero` | Algún ID de categoría es `<= 0`. |
 | `Duplicate categories are not allowed` | Hay IDs de categoría repetidos. |
-| `useDefaultRarities is required` | Falta el campo `useDefaultRarities`. |
-| `Cannot send custom rarities when useDefaultRarities is TRUE` | Se enviaron rarezas personalizadas con `useDefaultRarities: true`. |
-| `Custom rarities are required when useDefaultRarities is FALSE` | Falta el arreglo `rarities` cuando `useDefaultRarities: false`. |
 
 ```json INVALID_DATA
 {
   "status": "error",
   "code": "INVALID_DATA",
-  "message": "Collector name is required"
+  "message": "Collector type does not have rarity configuration"
 }
 ```
 
@@ -212,20 +186,20 @@ Mensajes posibles:
 Origen: PostgreSQL, `ERRCODE P0002`.
 
 <Warning>
-  **`NO_DATA_FOUND`** — Alguno de los recursos referenciados en el payload no existe.
+  **`NO_DATA_FOUND`** — Alguno de los recursos referenciados en el payload o la configuración inicial no existe.
 </Warning>
-
-Mensajes posibles:
 
 | `message` | Motivo |
 | --- | --- |
+| `DRAFT collector status configuration not found` | No se encontró la configuración del estado inicial `DRAFT` en el sistema. |
+| `Collector type not found` | El `collectorTypeId` indicado no corresponde a ningún tipo existente. |
 | `One or more categories do not exist` | Uno o más IDs de `categories_id` no existen en la base. |
 
 ```json NO_DATA_FOUND
 {
   "status": "error",
   "code": "NO_DATA_FOUND",
-  "message": "One or more categories do not exist"
+  "message": "Collector type not found"
 }
 ```
 
@@ -235,8 +209,11 @@ Mensajes posibles:
   Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
 </Tip>
 
+- **Rarezas por tipo de collector:** las rarezas del collector se derivan del `collectorTypeId` seleccionado y **no se envían en el request**. Los tipos disponibles son `INSTITUTIONAL`, `COMMUNITY` y `COMPETITIVE`, cada uno con su propio set de rarezas y `dropRate`. La tabla `rarities` sigue siendo la fuente de la verdad para todos los collectors.
+- **Suma de `dropRate`:** el servicio valida que las rarezas del tipo elegido sumen exactamente `100`. Si no es así, rechaza la operación.
+- **Visibilidad opcional:** el campo `visibility` es opcional. Si no se envía, la base asigna `PRIVATE` por defecto. Los valores admitidos son `PUBLIC` y `PRIVATE`.
+- **Estado inicial `DRAFT`:** todo collector se crea en estado `DRAFT`. El ciclo de vida (`DRAFT` → `PUBLISH` → `ARCHIVE`/`RESTORE` o `DISABLE`/`ENABLE`) se gestiona desde endpoints específicos y no viaja en este request. El servicio requiere que la configuración del estado `DRAFT` exista en el sistema; su ausencia produce `NO_DATA_FOUND`.
 - **Nombres duplicados:** actualmente se permiten collectors con el mismo `name`. No se aplica restricción de unicidad sobre este campo.
 - **Rango de cartas:** `totalCards` debe estar entre **5 (mínimo)** y **100 (máximo)**, ambos inclusive.
-- **Rarezas:** los campos `rarities` y `useDefaultRarities` son mutuamente excluyentes. Enviar `rarities` con `useDefaultRarities: true` o no enviarlas con `useDefaultRarities: false` produce error.
 - **Categorías:** se requiere al menos una categoría válida, sin duplicados y con IDs positivos. Las categorías referenciadas deben existir previamente.
 - **Validaciones en base de datos:** las reglas se aplican a nivel PostgreSQL (`ERRCODE 22023` para datos inválidos, `ERRCODE P0002` para recursos inexistentes), por lo que los mensajes de error provienen directamente de la capa de persistencia.

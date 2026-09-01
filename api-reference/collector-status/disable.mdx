@@ -1,0 +1,179 @@
+---
+title: "Disable"
+sidebarTitle: "Disable"
+description: "Operación administrativa que deshabilita un collector preservando su estado anterior."
+---
+
+## Endpoint
+
+```http
+POST /collector/:collectorId/disable
+```
+
+## Descripción
+
+Este endpoint permite **deshabilitar** un collector como operación administrativa. `DISABLED` no representa una acción del creador: es una suspensión impuesta por la aplicación o la administración del sistema.
+
+<Info>
+  Antes de aplicar el cambio de estado, el servicio guarda el estado actual del collector en `previous_status_id`. Esto permite que [Enable](/api-reference/collector-status/enable) restaure el collector exactamente al estado que tenía antes de ser deshabilitado.
+</Info>
+
+Transiciones permitidas:
+
+- `DRAFT` → `DISABLED`
+- `PUBLISHED` → `DISABLED`
+- `ARCHIVED` → `DISABLED`
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Guarda el estado actual del collector en `previous_status_id` y actualiza el estado a `DISABLED`.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No modifica configuración, categorías, rarezas ni cartas del collector. No admite deshabilitar collectors ya `DISABLED`.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** el `status` y el `previous_status_id` del collector referenciado.
+
+**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+
+## Parámetros de ruta
+
+<ParamField path="collectorId" type="number" required>
+  Identificador único del collector a deshabilitar.
+</ParamField>
+
+## Cuerpo de la solicitud
+
+Este endpoint no acepta body.
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  El collector fue deshabilitado correctamente.
+</ResponseField>
+
+### Estructura de la respuesta
+
+<ResponseField name="collector" type="object">
+  Datos básicos del collector.
+
+  <Expandable title="Propiedades del collector">
+    <ResponseField name="id" type="number">
+      Identificador del collector.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      Nombre del collector.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="previousStatus" type="object">
+  Estado que tenía el collector antes de la operación. Se conserva en `previous_status_id` para poder ser restaurado.
+
+  <Expandable title="Propiedades">
+    <ResponseField name="id" type="number">
+      Identificador del estado anterior.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      Nombre del estado anterior (`DRAFT`, `PUBLISHED` o `ARCHIVED`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="status" type="object">
+  Estado final del collector tras la transición.
+
+  <Expandable title="Propiedades">
+    <ResponseField name="id" type="number">
+      Identificador del estado.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      Nombre del estado. Valor esperado: `DISABLED`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "collector": { "id": 20, "name": "Pokemon" },
+  "previousStatus": { "id": 2, "name": "PUBLISHED" },
+  "status": { "id": 4, "name": "DISABLED" }
+}
+```
+
+## Errores
+
+Todos los errores comparten la misma estructura:
+
+```json
+{
+  "status": "error",
+  "code": "<CODE>",
+  "message": "<mensaje>"
+}
+```
+
+### Validaciones del servicio
+
+Origen: PostgreSQL, `ERRCODE 22023`. Validaciones aportadas por `fn_validate_disable_collector`.
+
+<Warning>
+  **`INVALID_DATA`** — El collector no puede deshabilitarse en su estado actual.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Collector id is required` | Falta el parámetro `collectorId` en la ruta. |
+| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
+| `Collector is already disabled` | El collector ya se encuentra en estado `DISABLED`. |
+| `Collector cannot be disabled from its current status` | El estado actual del collector no admite la transición a `DISABLED`. |
+
+```json INVALID_DATA
+{
+  "status": "error",
+  "code": "INVALID_DATA",
+  "message": "Collector is already disabled"
+}
+```
+
+### Recursos inexistentes
+
+Origen: PostgreSQL, `ERRCODE P0002`. Puede ser devuelto por `fn_validate_disable_collector` o por el procedure `sp_disable_collector`.
+
+<Warning>
+  **`NO_DATA_FOUND`** — El collector referenciado no existe o falta la configuración del estado `DISABLED`.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
+| `DISABLED collector status configuration not found` | No se encontró la configuración del estado `DISABLED` en el sistema (devuelto por `sp_disable_collector`). |
+
+```json NO_DATA_FOUND
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "Collector not found"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Operación administrativa:** deshabilitar no es una acción del creador del collector. Se aplica desde la aplicación o administración del sistema.
+- **Preservación del estado anterior:** el estado previo se guarda en `previous_status_id` para permitir la restauración exacta con [Enable](/api-reference/collector-status/enable).
+- **Transiciones válidas:** `DRAFT`, `PUBLISHED` y `ARCHIVED` pueden pasar a `DISABLED`. Un collector ya `DISABLED` no puede volver a deshabilitarse.
+- **Sin pérdida de datos:** cartas, inventarios, categorías y configuraciones se conservan sin cambios.
+- **Sin body:** el endpoint no recibe payload.

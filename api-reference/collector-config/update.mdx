@@ -1,0 +1,174 @@
+---
+title: "Update"
+sidebarTitle: "Update"
+description: "Actualiza parcialmente la configuración operativa de un collector."
+---
+
+## Endpoint
+
+```http
+PATCH /collector-config/:collectorId/config
+```
+
+## Descripción
+
+Este endpoint permite **actualizar parcialmente** la configuración operativa de un collector. El request solo necesita incluir los campos a modificar; el resto de los valores se conservan tal como estaban.
+
+<Info>
+  El servicio construye el **estado final** de la configuración antes de validar las fechas. Por eso modificar únicamente `startDate` también se valida contra el `endDate` existente, y viceversa.
+</Info>
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Valida el estado final resultante y actualiza los campos enviados en la configuración del collector.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No crea configuración cuando el collector no la tiene. No modifica rarezas, categorías ni cartas del collector.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** los campos `maxPlayers`, `startDate` y `endDate` de la configuración asociada al collector referenciado.
+
+**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+
+## Parámetros de ruta
+
+<ParamField path="collectorId" type="number" required>
+  Identificador único del collector cuya configuración se desea actualizar.
+</ParamField>
+
+## Cuerpo de la solicitud
+
+Se debe incluir al menos uno de los siguientes campos. Los campos omitidos conservan su valor actual.
+
+<ParamField body="maxPlayers" type="number | null">
+  Nueva cantidad máxima de jugadores. Debe ser mayor a cero, o `null` para representar jugadores ilimitados.
+</ParamField>
+
+<ParamField body="startDate" type="string (ISO 8601)">
+  Nueva fecha y hora de inicio del collector.
+</ParamField>
+
+<ParamField body="endDate" type="string (ISO 8601)">
+  Nueva fecha y hora de finalización del collector.
+</ParamField>
+
+### Ejemplo de request
+
+```json
+{
+  "maxPlayers": 100,
+  "startDate": "2026-09-01T00:00:00",
+  "endDate": "2026-12-31T23:59:59"
+}
+```
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  La configuración del collector fue actualizada correctamente. La respuesta expone únicamente los campos modificados.
+</ResponseField>
+
+### Estructura de la respuesta
+
+<ResponseField name="status" type="string">
+  Estado de la operación. Valor esperado: `success`.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Mensaje descriptivo del resultado.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Contiene únicamente los campos efectivamente modificados. Los campos que no cambiaron **no** se incluyen en la respuesta.
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "status": "success",
+  "data": {
+    "endDate": "2026-12-31T23:59:59"
+  },
+  "message": "Collector configuration updated successfully."
+}
+```
+
+## Errores
+
+Todos los errores comparten la misma estructura:
+
+```json
+{
+  "status": "error",
+  "code": "<CODE>",
+  "message": "<mensaje>"
+}
+```
+
+### Validaciones del payload
+
+Origen: PostgreSQL, `ERRCODE 22023`.
+
+<Warning>
+  **`INVALID_DATA`** — El payload o el `collectorId` no cumplen con las reglas de validación del servicio.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Collector id is required` | Falta el parámetro `collectorId` en la ruta. |
+| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
+| `At least one configuration field must be provided` | El body no incluye ningún campo modificable. |
+| `maxPlayers must be greater than zero or NULL for unlimited players` | `maxPlayers` no es positivo ni `null`. |
+| `maxPlayers cannot be lower than the current number of players. Current players: %. Minimum allowed: %` | El nuevo `maxPlayers` es inferior a la cantidad actual de jugadores del collector. |
+| `startDate cannot be moved to the future after the collector has already started` | Se intenta mover `startDate` a una fecha futura después de que el collector ya inició. |
+| `endDate must be greater than the current date and time` | El `endDate` resultante ya expiró respecto de la fecha actual. |
+| `endDate must be greater than startDate` | El `endDate` resultante no es posterior al `startDate` final. |
+| `No changes detected` | Los valores enviados coinciden con los actuales. |
+
+```json INVALID_DATA
+{
+  "status": "error",
+  "code": "INVALID_DATA",
+  "message": "endDate must be greater than startDate"
+}
+```
+
+### Recursos inexistentes
+
+Origen: PostgreSQL, `ERRCODE P0002`.
+
+<Warning>
+  **`NO_DATA_FOUND`** — El collector o su configuración no existen.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
+| `Collector configuration not found` | El collector existe pero no tiene una configuración creada. Debe crearse primero con [Create](/api-reference/collector-config/create). |
+
+```json NO_DATA_FOUND
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "Collector configuration not found"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Actualización parcial:** el request solo debe incluir los campos a modificar. Los campos omitidos conservan su valor actual.
+- **Validación sobre el estado final:** el servicio construye la configuración resultante (mezcla de valores actuales y enviados) y luego valida las fechas. Enviar solo `startDate` también se valida contra el `endDate` existente, y viceversa.
+- **`startDate` inmutable tras inicio:** una vez que el collector ya inició, no se admite mover `startDate` hacia el futuro.
+- **`maxPlayers` vs. jugadores actuales:** no se admite bajar `maxPlayers` por debajo de la cantidad de jugadores actualmente asociados al collector.
+- **Detección de cambios:** si los valores enviados coinciden con los actuales, el servicio responde `No changes detected` en lugar de ejecutar un update vacío.
+- **Respuesta acotada:** `data` incluye únicamente los campos efectivamente modificados; para leer la configuración completa usar [FindOne](/api-reference/collector-config/find-one).
+- **Requiere configuración existente:** si el collector no tiene configuración cargada, el servicio devuelve `Collector configuration not found`. Debe crearse primero con [Create](/api-reference/collector-config/create).

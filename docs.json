@@ -42,6 +42,7 @@
             "pages": [
               "api-reference/collectors/get-collectors",
               "api-reference/collectors/find-one",
+              "api-reference/collectors/find-rarities",
               "api-reference/collectors/create",
               "api-reference/collectors/update",
               "api-reference/collectors/update-categories",
@@ -83,6 +84,76 @@
               "api-reference/templates/create",
               "api-reference/templates/update",
               "api-reference/templates/update-status"
+            ]
+          },
+          {
+            "group": "Collector Types",
+            "pages": [
+              "api-reference/collector-types/find-all",
+              "api-reference/collector-types/find-one",
+              "api-reference/collector-types/find-rarities",
+              "api-reference/collector-types/update-rarities"
+            ]
+          },
+          {
+            "group": "Collector Status",
+            "pages": [
+              "api-reference/collector-status/find-all",
+              "api-reference/collector-status/find-one",
+              "api-reference/collector-status/publish",
+              "api-reference/collector-status/archive",
+              "api-reference/collector-status/restore",
+              "api-reference/collector-status/disable",
+              "api-reference/collector-status/enable"
+            ]
+          },
+          {
+            "group": "Collector Type Config",
+            "pages": [
+              "api-reference/collector-type-config/find-all",
+              "api-reference/collector-type-config/find-one"
+            ]
+          },
+          {
+            "group": "Collector Config",
+            "pages": [
+              "api-reference/collector-config/create",
+              "api-reference/collector-config/update",
+              "api-reference/collector-config/find-one"
+            ]
+          },
+          {
+            "group": "Players",
+            "pages": [
+              "api-reference/players/create",
+              "api-reference/players/update",
+              "api-reference/players/find-all",
+              "api-reference/players/find-one"
+            ]
+          },
+          {
+            "group": "Attributes",
+            "pages": [
+              "api-reference/attributes/create",
+              "api-reference/attributes/update",
+              "api-reference/attributes/find-all",
+              "api-reference/attributes/find-one"
+            ]
+          },
+          {
+            "group": "Player Inventory",
+            "pages": [
+              "api-reference/player-inventory/add",
+              "api-reference/player-inventory/trade",
+              "api-reference/player-inventory/gift",
+              "api-reference/player-inventory/remove"
+            ]
+          },
+          {
+            "group": "Player Collectors",
+            "pages": [
+              "api-reference/player-collectors/follow",
+              "api-reference/player-collectors/unfollow"
             ]
           }
         ]

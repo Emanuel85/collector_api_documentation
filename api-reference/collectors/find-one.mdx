@@ -12,7 +12,7 @@ GET /collectors/:id
 
 ## Descripción
 
-Este endpoint devuelve **un collector específico** identificado por su `id`, incluyendo sus categorías y rarezas asociadas.
+Este endpoint devuelve **un collector específico** identificado por su `id`, incluyendo su tipo (`collector_type`), su estado del ciclo de vida (`status`), su visibilidad y sus categorías asociadas.
 
 <Info>
   La estructura de un collector es la misma que devuelve [FindAll](/api-reference/collectors/get-collectors), pero como un único objeto en lugar de un arreglo.
@@ -22,11 +22,11 @@ Este endpoint devuelve **un collector específico** identificado por su `id`, in
 
 <CardGroup cols={2}>
   <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve un collector puntual con sus relaciones (categorías y rarezas).
+    Lee y devuelve un collector puntual con sus categorías, tipo, estado y visibilidad.
   </Card>
 
   <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. Es un endpoint de solo lectura.
+    No modifica ningún recurso. No expone las rarezas ni las cartas asociadas al collector.
   </Card>
 </CardGroup>
 
@@ -68,26 +68,23 @@ La estructura del objeto devuelto en `data` es la misma que la de cada elemento 
 {
   "status": "success",
   "data": {
-    "id": 2,
-    "name": "Collector B",
-    "description": "Descripcion de prueba del collector_b",
+    "id": 5,
+    "name": "Collector e",
+    "description": "Descripcion de prueba del collector_e",
     "total_cards": 20,
-    "create_date": "2026-07-27T17:52:06.316Z",
+    "create_date": "2026-07-27T17:54:16.001Z",
     "image_url": "https://example.com/image.jpg",
+    "collector_type": {
+      "id": 2,
+      "name": "COMMUNITY"
+    },
+    "status": {
+      "id": 1,
+      "name": "DRAFT"
+    },
+    "visibility": "PRIVATE",
     "categories": [
-      { "id": 2, "name": "fantasia" },
-      { "id": 1, "name": "Fútbol" },
-      { "id": 3, "name": "Terror" }
-    ],
-    "rarities": [
-      {
-        "id": 1,
-        "name": "Común",
-        "color": "#9E9E9E",
-        "dropRate": 50,
-        "sortOrder": 1,
-        "isDefault": false
-      }
+      { "id": 1, "name": "Medievales" }
     ]
   },
   "message": "Collector retrieved successfully"
@@ -114,5 +111,7 @@ La estructura del objeto devuelto en `data` es la misma que la de cada elemento 
   Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
 </Tip>
 
-- El único error contemplado es que el collector no exista (`NO_DATA_FOUND`).
-- La respuesta exitosa reutiliza la misma forma del objeto collector para mantener consistencia con `FindAll`.
+- **Alcance de datos:** la respuesta expone datos básicos del collector, su `collector_type`, su `status`, `visibility` y `categories`. No incluye rarezas ni cartas asociadas.
+- **Rarezas por separado:** para consultar el set de rarezas y `dropRate` aplicables al collector se debe usar el endpoint [Find Rarities](/api-reference/collectors/find-rarities).
+- **Único error contemplado:** el servicio solo devuelve error cuando el collector no existe (`NO_DATA_FOUND`).
+- **Consistencia con `FindAll`:** la respuesta reutiliza la misma forma del objeto collector para mantener consistencia con el listado.

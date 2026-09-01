@@ -1,0 +1,186 @@
+---
+title: "Update"
+sidebarTitle: "Update"
+description: "Actualiza uno o más atributos existentes, con soporte para reasignación de slot dentro del mismo template."
+---
+
+## Endpoint
+
+```http
+PATCH /attributes
+```
+
+## Descripción
+
+Este endpoint permite **actualizar atributos existentes** de una o más cards en una sola operación. Cada elemento del batch se identifica por su `attributeId` y puede modificar campos como `label`, `imageUrl`, `dataType`, `value` o mover el atributo a otro `targetTemplateSlotId` del mismo template.
+
+<Info>
+  `cardId` y `templateId` no pueden modificarse desde este endpoint. Para reasignar un atributo a otro slot vacío del mismo template, se usa `targetTemplateSlotId`.
+</Info>
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Actualiza campos editables de múltiples atributos en un solo request y admite reasignar el slot de un atributo dentro del template de su card.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No permite cambiar `cardId` ni `templateId`. No mueve atributos a slots de otro template distinto al asociado a la card.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** `label`, `imageUrl`, `dataType`, `value` y `templateSlotId` (vía `targetTemplateSlotId`) de los atributos referenciados.
+
+**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+
+## Cuerpo de la solicitud
+
+<ParamField body="attributes" type="array" required>
+  Arreglo con los atributos a actualizar. Debe contener al menos un elemento. Los `attributeId` no pueden repetirse dentro del mismo request.
+
+  <Expandable title="Propiedades de cada atributo">
+    <ParamField body="attributeId" type="number" required>
+      Identificador del atributo a actualizar. Debe ser un entero mayor a cero.
+    </ParamField>
+
+    <ParamField body="label" type="string | null">
+      Nueva etiqueta del atributo. Máximo 15 caracteres.
+    </ParamField>
+
+    <ParamField body="imageUrl" type="string | null">
+      Nueva URL de imagen. Máximo 255 caracteres.
+    </ParamField>
+
+    <ParamField body="dataType" type="string">
+      Nuevo tipo de dato. Valores admitidos: `TEXT`, `INTEGER`, `DECIMAL`, `BOOLEAN`. Debe enviarse junto con `value`.
+    </ParamField>
+
+    <ParamField body="value" type="string">
+      Nuevo valor del atributo, siempre como string. Debe enviarse junto con `dataType`.
+    </ParamField>
+
+    <ParamField body="targetTemplateSlotId" type="number">
+      Slot destino al que mover el atributo. Debe ser un entero mayor a cero y pertenecer al template asociado a la card del atributo.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Reglas de coherencia
+
+- Cada atributo debe incluir al menos un campo modificable además de `attributeId`.
+- `value` y `dataType` deben viajar **juntos**: no se admite modificar uno sin el otro.
+- Las reglas por `dataType` (`INTEGER`, `DECIMAL`, `BOOLEAN`, `TEXT`) son las mismas que en [Create](/api-reference/attributes/create#reglas-por-datatype).
+- Los `attributeId` del arreglo deben ser únicos dentro del request.
+
+## Respuestas
+
+<Warning>
+  **En construcción.** La estructura de la respuesta de éxito depende de ajustes pendientes en la tabla `card`. Este bloque se completará cuando esos cambios se apliquen.
+</Warning>
+
+## Errores
+
+Todos los errores comparten la misma estructura:
+
+```json
+{
+  "status": "error",
+  "code": "<CODE>",
+  "message": "<mensaje>"
+}
+```
+
+### Validaciones del payload
+
+Origen: PostgreSQL, `ERRCODE 22023`.
+
+<Warning>
+  **`INVALID_DATA`** — El payload no cumple con las reglas de validación del servicio.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Attributes are required` | Falta el campo `attributes` en el body. |
+| `Attributes must be a JSON array` | `attributes` no es un arreglo JSON. |
+| `At least one attribute must be provided` | El arreglo `attributes` está vacío. |
+| `Every attribute must be a JSON object` | Algún elemento de `attributes` no es un objeto. |
+| `Every attribute must contain attributeId` | Falta `attributeId` en algún atributo. |
+| `attributeId must be a number` | `attributeId` no es un valor numérico. |
+| `attributeId must be an integer greater than zero` | `attributeId` no es un entero positivo. |
+| `Duplicate attribute ids are not allowed` | Hay `attributeId` repetidos en el arreglo. |
+| `cardId and templateId cannot be modified from the attribute update` | El payload intentó modificar `cardId` o `templateId`. |
+| `Every attribute must contain at least one field to update` | El elemento no incluye ningún campo modificable. |
+| `value and dataType must be provided together` | Se envió uno solo de `value` o `dataType`. |
+| `Attribute label must be a string with a maximum of 15 characters` | `label` no es string o excede 15 caracteres. |
+| `Attribute imageUrl must be a string with a maximum of 255 characters` | `imageUrl` no es string o excede 255 caracteres. |
+| `dataType must be TEXT, INTEGER, DECIMAL or BOOLEAN` | `dataType` no es uno de los valores admitidos. |
+| `Attribute value must be non-empty and cannot exceed 100 characters` | `value` es vacío o excede 100 caracteres. |
+| `INTEGER attribute value must be a non-negative integer` | `value` no es un entero no negativo cuando `dataType = INTEGER`. |
+| `DECIMAL attribute value must be a non-negative decimal number` | `value` no es un decimal no negativo cuando `dataType = DECIMAL`. |
+| `BOOLEAN attribute value must be true or false` | `value` no es `true` ni `false` cuando `dataType = BOOLEAN`. |
+| `TEXT attribute value must be a string` | `value` no es un string cuando `dataType = TEXT`. |
+| `targetTemplateSlotId must be an integer greater than zero` | `targetTemplateSlotId` no es un entero positivo. |
+| `The target template slot does not belong to the template associated with the card` | El slot destino no pertenece al template asociado a la card del atributo. |
+| `No changes detected` | Los valores enviados coinciden con los actuales, no hay nada para modificar. |
+
+```json INVALID_DATA
+{
+  "status": "error",
+  "code": "INVALID_DATA",
+  "message": "value and dataType must be provided together"
+}
+```
+
+### Conflictos de unicidad
+
+Origen: PostgreSQL, `ERRCODE 23505`.
+
+<Warning>
+  **`DUPLICATE_VALUE`** — La reasignación de slot choca con un slot ya ocupado.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `The target template slot is already occupied. Include all attributes involved in the slot reassignment in the same request.` | El `targetTemplateSlotId` ya está ocupado por otro atributo de la misma card, y ese atributo no se incluyó en el mismo request. |
+
+```json DUPLICATE_VALUE
+{
+  "status": "error",
+  "code": "DUPLICATE_VALUE",
+  "message": "The target template slot is already occupied. Include all attributes involved in the slot reassignment in the same request."
+}
+```
+
+### Recursos inexistentes
+
+Origen: PostgreSQL, `ERRCODE P0002`.
+
+<Warning>
+  **`NO_DATA_FOUND`** — Algún atributo referenciado no existe.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `One or more attributes do not exist` | Algún `attributeId` enviado no corresponde a un atributo existente. |
+
+```json NO_DATA_FOUND
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "One or more attributes do not exist"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Batch multi-atributo:** un mismo request puede actualizar atributos de distintas cards a la vez. Los `attributeId` deben ser únicos dentro del request.
+- **Campos inmutables:** `cardId` y `templateId` no pueden modificarse. Si el payload los incluye como campos a cambiar, el servicio devuelve `cardId and templateId cannot be modified from the attribute update`.
+- **`value` y `dataType` acoplados:** cualquier cambio de valor debe viajar junto con su `dataType` para que la validación por tipo sea coherente.
+- **Reasignación de slot con `targetTemplateSlotId`:** el nuevo slot debe pertenecer al mismo template asociado a la card del atributo.
+- **Swap de slots en el mismo request:** si dos atributos de la misma card intercambian slots, deben incluirse **ambos** en el mismo request; caso contrario, el motor detecta el slot destino como ocupado y devuelve `DUPLICATE_VALUE`.
+- **Detección de cambios:** si los valores enviados coinciden con los actuales, el servicio responde `No changes detected` en lugar de ejecutar un update vacío.

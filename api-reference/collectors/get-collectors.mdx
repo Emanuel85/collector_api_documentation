@@ -12,21 +12,21 @@ GET /collector
 
 ## Descripción
 
-Este endpoint devuelve **todos los collectors** registrados en el sistema, junto con sus categorías y rarezas asociadas.
+Este endpoint devuelve **todos los collectors** registrados en el sistema, junto con sus categorías, su tipo (`collector_type`), su estado del ciclo de vida (`status`) y su visibilidad.
 
 <Info>
-  Un _collector_ representa un álbum o colección de cartas dentro de la aplicación. Cada collector puede tener múltiples **categorías** (temáticas) y **rarezas** (niveles de aparición de las cartas).
+  Un _collector_ representa un álbum o colección de cartas dentro de la aplicación. Cada collector pertenece a un **tipo** (`INSTITUTIONAL`, `COMMUNITY` o `COMPETITIVE`) que determina su set de rarezas, y transita por un ciclo de vida (`DRAFT`, `PUBLISH`, `ARCHIVE`, `DISABLE`, etc.) reflejado en `status`.
 </Info>
 
 ## Responsabilidades y alcance
 
 <CardGroup cols={2}>
   <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve la lista completa de collectors con sus relaciones (categorías y rarezas).
+    Lee y devuelve la lista completa de collectors con sus categorías, tipo, estado y visibilidad.
   </Card>
 
   <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. Es un endpoint de solo lectura.
+    No modifica ningún recurso. No expone las rarezas ni las cartas asociadas al collector.
   </Card>
 </CardGroup>
 
@@ -48,8 +48,6 @@ Este endpoint devuelve **todos los collectors** registrados en el sistema, junto
 
 <ResponseField name="message" type="string">
   Mensaje descriptivo del resultado.
-
-  > "Collectors retrieved successfully"
 </ResponseField>
 
 <ResponseField name="data" type="array">
@@ -80,8 +78,40 @@ Este endpoint devuelve **todos los collectors** registrados en el sistema, junto
       URL o nombre de archivo de la imagen representativa.
     </ResponseField>
 
+    <ResponseField name="visibility" type="string">
+      Visibilidad del collector. Valores posibles: `PRIVATE`, `PUBLIC`.
+    </ResponseField>
+
+    <ResponseField name="collector_type" type="object">
+      Tipo de collector asociado.
+
+      <Expandable title="Propiedades del tipo">
+        <ResponseField name="id" type="number">
+          Identificador del tipo.
+        </ResponseField>
+
+        <ResponseField name="name" type="string">
+          Nombre del tipo (`INSTITUTIONAL`, `COMMUNITY` o `COMPETITIVE`).
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="status" type="object">
+      Estado del ciclo de vida del collector.
+
+      <Expandable title="Propiedades del estado">
+        <ResponseField name="id" type="number">
+          Identificador del estado.
+        </ResponseField>
+
+        <ResponseField name="name" type="string">
+          Nombre del estado (`DRAFT`, `PUBLISH`, `ARCHIVE`, `DISABLE`, entre otros).
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
     <ResponseField name="categories" type="array">
-      Lista de categorías asociadas. Puede estar vacía.
+      Lista de categorías asociadas.
 
       <Expandable title="Propiedades de la categoría">
         <ResponseField name="id" type="number">
@@ -90,36 +120,6 @@ Este endpoint devuelve **todos los collectors** registrados en el sistema, junto
 
         <ResponseField name="name" type="string">
           Nombre de la categoría.
-        </ResponseField>
-      </Expandable>
-    </ResponseField>
-
-    <ResponseField name="rarities" type="array">
-      Lista de rarezas asociadas. Puede estar vacía.
-
-      <Expandable title="Propiedades de la rareza">
-        <ResponseField name="id" type="number">
-          Identificador de la rareza.
-        </ResponseField>
-
-        <ResponseField name="name" type="string">
-          Nombre de la rareza.
-        </ResponseField>
-
-        <ResponseField name="color" type="string">
-          Color hexadecimal asociado.
-        </ResponseField>
-
-        <ResponseField name="dropRate" type="number">
-          Probabilidad de aparición (porcentaje).
-        </ResponseField>
-
-        <ResponseField name="sortOrder" type="number">
-          Orden de visualización.
-        </ResponseField>
-
-        <ResponseField name="isDefault" type="boolean">
-          Indica si es una rareza por defecto del sistema.
         </ResponseField>
       </Expandable>
     </ResponseField>
@@ -133,45 +133,24 @@ Este endpoint devuelve **todos los collectors** registrados en el sistema, junto
   "status": "success",
   "data": [
     {
-      "id": 2,
-      "name": "Collector B",
-      "description": "Descripcion de prueba del collector_b",
+      "id": 5,
+      "name": "Collector e",
+      "description": "Descripcion de prueba del collector_e",
       "total_cards": 20,
-      "create_date": "2026-07-27T17:52:06.316Z",
+      "create_date": "2026-07-27T17:54:16.001Z",
       "image_url": "https://example.com/image.jpg",
+      "collector_type": {
+        "id": 2,
+        "name": "COMMUNITY"
+      },
+      "status": {
+        "id": 1,
+        "name": "DRAFT"
+      },
+      "visibility": "PRIVATE",
       "categories": [
-        { "id": 2, "name": "fantasia" },
-        { "id": 1, "name": "Fútbol" },
-        { "id": 3, "name": "Terror" }
-      ],
-      "rarities": [
-        {
-          "id": 1,
-          "name": "Común",
-          "color": "#9E9E9E",
-          "dropRate": 50,
-          "sortOrder": 1,
-          "isDefault": false
-        },
-        {
-          "id": 2,
-          "name": "Poco común",
-          "color": "#4CAF50",
-          "dropRate": 25,
-          "sortOrder": 2,
-          "isDefault": false
-        }
+        { "id": 1, "name": "Medievales" }
       ]
-    },
-    {
-      "id": 3,
-      "name": "Collector c",
-      "description": "Descripcion de prueba del collector_c",
-      "total_cards": 20,
-      "create_date": "2026-07-27T17:52:37.338Z",
-      "image_url": "https://example.com/image.jpg",
-      "categories": [],
-      "rarities": []
     }
   ],
   "message": "Collectors retrieved successfully"
@@ -184,6 +163,7 @@ Este endpoint devuelve **todos los collectors** registrados en el sistema, junto
   Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
 </Tip>
 
-- Un collector no puede existir **sin categorías** ni **rarezas** asociadas.
-- El campo `image_url` debe ser  una URL.
-- Las rarezas marcadas con `isDefault: true` definen valores por defecto del sistema y no pueden modificarse desde este flujo.
+- **Alcance de datos:** la respuesta expone datos básicos del collector, su `collector_type`, su `status`, `visibility` y `categories`. No incluye rarezas ni cartas asociadas.
+- **Rarezas por separado:** para consultar el set de rarezas y `dropRate` aplicables a un collector se debe usar el endpoint [Find Rarities](/api-reference/collectors/find-rarities).
+- **Estado del ciclo de vida:** el campo `status` refleja la etapa actual del collector (`DRAFT`, `PUBLISH`, `ARCHIVE`, `DISABLE`, entre otros) y es gestionado por servicios específicos.
+- **Visibilidad:** los valores admitidos son `PRIVATE` y `PUBLIC`. Los collectors sin `visibility` explícita se crean como `PRIVATE`.

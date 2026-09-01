@@ -1,0 +1,263 @@
+---
+title: "Update Rarities"
+sidebarTitle: "Update Rarities"
+description: "Actualiza los drop rates de las rarezas de un tipo de collector y propaga los cambios a los collectors dependientes."
+---
+
+## Endpoint
+
+```http
+PATCH /collector-type/:typeId/rarities
+```
+
+## Descripción
+
+Este endpoint permite **actualizar los `dropRate`** de las rarezas configuradas para un tipo de collector. La operación se ejecuta de forma atómica sobre el conjunto completo de rarezas del tipo y **propaga los nuevos valores** a todos los collectors dependientes que aún usan la configuración por defecto del tipo.
+
+<Info>
+  La propagación se apoya en la tabla `collector_rarity`, cuya columna `uses_type_default` marca si un collector está usando el `dropRate` heredado del tipo (`true`) o un valor propio (`false`). Solo los registros con `uses_type_default: true` son actualizados por esta operación. Por defecto, todos los collectors se crean con `uses_type_default: true`.
+</Info>
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Reemplaza los `dropRate` de las rarezas del tipo y propaga los nuevos valores a los collectors que aún usan la configuración heredada.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No modifica los collectors que ya definieron un `dropRate` propio (`uses_type_default: false`). No crea, elimina ni renombra rarezas del tipo.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** los `dropRate` de las rarezas del tipo y los `dropRate` heredados en la tabla `collector_rarity` de los collectors dependientes.
+
+**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+
+## Parámetros de ruta
+
+<ParamField path="typeId" type="number" required>
+  Identificador único del tipo de collector a actualizar.
+</ParamField>
+
+## Cuerpo de la solicitud
+
+<ParamField body="rarities" type="array" required>
+  Arreglo con las rarezas y sus nuevos `dropRate`. Debe cubrir el set completo de rarezas del tipo y sumar exactamente `100`.
+
+  <Expandable title="Propiedades de cada rareza">
+    <ParamField body="id" type="number" required>
+      Identificador de la rareza. Debe pertenecer al tipo y ser mayor a cero.
+    </ParamField>
+
+    <ParamField body="dropRate" type="number" required>
+      Nuevo `dropRate` para la rareza. Debe ser mayor a `0` y menor o igual a `100`.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Ejemplo de request
+
+```json
+{
+  "rarities": [
+    { "id": 1, "dropRate": 50 },
+    { "id": 2, "dropRate": 35 },
+    { "id": 3, "dropRate": 9 },
+    { "id": 4, "dropRate": 5 },
+    { "id": 5, "dropRate": 1 }
+  ]
+}
+```
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  Las rarezas del tipo se actualizaron correctamente. La respuesta expone el nuevo set, el tipo referenciado y el alcance de la propagación.
+</ResponseField>
+
+### Estructura de la respuesta
+
+<ResponseField name="status" type="string">
+  Estado de la operación. Valor esperado: `success`.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Mensaje descriptivo del resultado.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Detalle del resultado.
+
+  <Expandable title="Propiedades">
+    <ResponseField name="rarities" type="array">
+      Set final de rarezas del tipo, con sus `dropRate` actualizados.
+
+      <Expandable title="Propiedades de la rareza">
+        <ResponseField name="id" type="number">
+          Identificador de la rareza.
+        </ResponseField>
+
+        <ResponseField name="name" type="string">
+          Nombre de la rareza.
+        </ResponseField>
+
+        <ResponseField name="color" type="string">
+          Color hexadecimal asociado.
+        </ResponseField>
+
+        <ResponseField name="dropRate" type="number">
+          `dropRate` final tras la actualización.
+        </ResponseField>
+
+        <ResponseField name="sortOrder" type="number">
+          Orden de visualización.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="collectorType" type="object">
+      Tipo de collector referenciado.
+
+      <Expandable title="Propiedades del tipo">
+        <ResponseField name="id" type="number">
+          Identificador del tipo.
+        </ResponseField>
+
+        <ResponseField name="name" type="string">
+          Nombre del tipo.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="rarityRowsUpdated" type="number">
+      Cantidad total de registros de rarezas afectados por la operación, incluyendo los del tipo y los propagados a `collector_rarity`.
+    </ResponseField>
+
+    <ResponseField name="collectorsAffected" type="number">
+      Cantidad de collectors dependientes cuyas rarezas fueron propagadas por la actualización.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "status": "success",
+  "data": {
+    "rarities": [
+      { "id": 1, "name": "COMMON", "color": "#9E9E9E", "dropRate": 50, "sortOrder": 1 },
+      { "id": 2, "name": "UNCOMMON", "color": "#4CAF50", "dropRate": 35, "sortOrder": 2 },
+      { "id": 3, "name": "RARE", "color": "#2196F3", "dropRate": 9, "sortOrder": 3 },
+      { "id": 4, "name": "EPIC", "color": "#9C27B0", "dropRate": 5, "sortOrder": 4 },
+      { "id": 5, "name": "LEGENDARY", "color": "#FFC107", "dropRate": 1, "sortOrder": 5 }
+    ],
+    "collectorType": {
+      "id": 2,
+      "name": "COMMUNITY"
+    },
+    "rarityRowsUpdated": 64,
+    "collectorsAffected": 16
+  },
+  "message": "Collector type rarities updated successfully"
+}
+```
+
+## Errores
+
+Todos los errores comparten la misma estructura:
+
+```json
+{
+  "status": "error",
+  "code": "<CODE>",
+  "message": "<mensaje>"
+}
+```
+
+### Validaciones del payload
+
+Origen: PostgreSQL, `ERRCODE 22023`.
+
+<Warning>
+  **`INVALID_DATA`** — El payload no cumple con las reglas de validación del servicio.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Collector type id must be greater than zero` | `typeId` no es un entero positivo. |
+| `Rarities are required` | Falta el campo `rarities` en el body. |
+| `Rarities must be a JSON array` | `rarities` no es un arreglo JSON. |
+| `At least one rarity must be provided` | El arreglo `rarities` está vacío. |
+| `Every rarity must be a JSON object` | Algún elemento de `rarities` no es un objeto. |
+| `Every rarity must contain id and dropRate` | Falta `id` o `dropRate` en alguna rareza. |
+| `Rarity id must be an integer greater than zero` | Algún `id` no es un entero positivo. |
+| `dropRate must be greater than 0 and less than or equal to 100` | Algún `dropRate` está fuera del rango permitido. |
+| `Duplicate rarity ids are not allowed` | Hay `id` de rareza repetidos en el arreglo. |
+| `The final sum of dropRate values must be exactly 100. Current total: %` | La suma de los `dropRate` enviados no es exactamente `100`. |
+| `No changes detected` | Los valores enviados coinciden con los actuales, por lo que no hay nada que modificar. |
+
+```json INVALID_DATA
+{
+  "status": "error",
+  "code": "INVALID_DATA",
+  "message": "The final sum of dropRate values must be exactly 100. Current total: 98"
+}
+```
+
+### Conflictos de unicidad
+
+Origen: PostgreSQL, `ERRCODE 23025`.
+
+<Warning>
+  **`DUPLICATE_VALUE`** — El payload contiene valores duplicados donde el modelo exige unicidad.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Duplicate dropRate values are not allowed` | Dos o más rarezas del arreglo comparten el mismo `dropRate`. |
+
+```json DUPLICATE_VALUE
+{
+  "status": "error",
+  "code": "DUPLICATE_VALUE",
+  "message": "Duplicate dropRate values are not allowed"
+}
+```
+
+### Recursos inexistentes
+
+Origen: PostgreSQL, `ERRCODE P0002`.
+
+<Warning>
+  **`NO_DATA_FOUND`** — Alguno de los recursos referenciados no existe o no está configurado para el tipo.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Collector type not found` | El `typeId` indicado no corresponde a ningún tipo existente. |
+| `One or more rarities do not exist` | Algún `id` de rareza enviado no existe en el sistema. |
+| `One or more rarities are not configured for this collector type` | Alguna de las rarezas enviadas no forma parte de la configuración del tipo referenciado. |
+
+```json NO_DATA_FOUND
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "One or more rarities are not configured for this collector type"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Set completo del tipo:** el request debe incluir todas las rarezas del tipo. No se admite actualización parcial: si falta alguna rareza configurada, la validación de suma `= 100` fallará.
+- **Suma invariante `= 100`:** la suma de los `dropRate` enviados debe ser exactamente `100`. Cualquier otro total produce `INVALID_DATA`.
+- **`dropRate` únicos:** dos rarezas del tipo no pueden compartir el mismo `dropRate`. Si el payload los repite, el servicio devuelve `DUPLICATE_VALUE`.
+- **Propagación a collectors:** el servicio actualiza automáticamente los registros de `collector_rarity` cuyos `uses_type_default = true`. Los collectors con `dropRate` personalizado (`uses_type_default = false`) **no se ven afectados**.
+- **Métricas de impacto:** `rarityRowsUpdated` indica la cantidad total de registros afectados y `collectorsAffected` la cantidad de collectors dependientes propagados.
+- **Detección de cambios:** si los valores enviados coinciden con los actuales, el servicio responde `No changes detected` en lugar de ejecutar un update vacío.
+- **Alcance acotado:** este endpoint solo modifica los `dropRate`. Nombre, color y `sortOrder` de las rarezas no se modifican desde aquí.

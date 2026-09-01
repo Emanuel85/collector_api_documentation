@@ -1,0 +1,76 @@
+---
+title: "FindOne"
+sidebarTitle: "FindOne"
+description: "Retorna un estado del ciclo de vida de un collector por su ID."
+---
+
+## Endpoint
+
+```http
+GET /collector-status/:id
+```
+
+## Descripción
+
+Este endpoint devuelve **un estado específico** del ciclo de vida de un collector identificado por su `id`.
+
+<Info>
+  La respuesta reutiliza la misma forma que [FindAll](/api-reference/collector-status/find-all), acotada al estado solicitado.
+</Info>
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Lee y devuelve un estado del ciclo de vida puntual con su descripción.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No modifica ningún recurso. No expone transiciones ni collectors asociados al estado.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** sin modificaciones (solo lectura).
+
+**Restricciones:** sin restricciones de acceso.
+
+## Parámetros de ruta
+
+<ParamField path="id" type="number" required>
+  Identificador único del estado a consultar.
+</ParamField>
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  Retorna el estado solicitado.
+</ResponseField>
+
+### Estructura de la respuesta
+
+La estructura del elemento devuelto en `data` es la misma que en [FindAll](/api-reference/collector-status/find-all#estructura-de-la-respuesta), acotada al estado consultado.
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "status": "success",
+  "data": [
+    {
+      "id": 2,
+      "name": "PUBLISHED",
+      "description": "Collector publicado y disponible según sus reglas de acceso y visibilidad."
+    }
+  ],
+  "message": "Collector status found successfully."
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Estructura consistente con `FindAll`:** la respuesta mantiene la misma forma (arreglo con el estado), aunque contenga un único elemento, para facilitar el consumo compartido.
+- **Alcance de datos:** la respuesta expone únicamente `id`, `name` y `description`. Las transiciones entre estados se gestionan desde los endpoints específicos ([Publish](/api-reference/collector-status/publish), [Archive](/api-reference/collector-status/archive), [Restore](/api-reference/collector-status/restore), [Disable](/api-reference/collector-status/disable), [Enable](/api-reference/collector-status/enable)).

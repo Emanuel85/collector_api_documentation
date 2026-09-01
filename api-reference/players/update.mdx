@@ -1,0 +1,177 @@
+---
+title: "Update"
+sidebarTitle: "Update"
+description: "Actualiza parcialmente los datos de un player. Devuelve solo los campos modificados."
+---
+
+## Endpoint
+
+```http
+PATCH /player/:id
+```
+
+## Descripción
+
+Este endpoint permite **actualizar parcialmente** los datos de un player: `playerName`, `name`, `lastName` y `avatar`. La respuesta expone únicamente los campos efectivamente modificados.
+
+<Info>
+  El `email`, el `playerTag` y el `playerDisplay` no pueden modificarse desde este endpoint.
+</Info>
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Valida los campos enviados y actualiza únicamente los que se incluyan en el body.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No modifica `email`, `playerTag` ni `playerDisplay`. No admite update vacío ni cambios que no representen una modificación real.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** los campos `playerName`, `name`, `lastName` y `avatar` del player referenciado.
+
+**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+
+## Parámetros de ruta
+
+<ParamField path="id" type="number" required>
+  Identificador único del player a actualizar.
+</ParamField>
+
+## Cuerpo de la solicitud
+
+Se debe incluir al menos uno de los siguientes campos. Los campos omitidos conservan su valor actual.
+
+<ParamField body="playerName" type="string">
+  Nuevo nombre público del player. No puede estar vacío ni superar los 20 caracteres.
+</ParamField>
+
+<ParamField body="name" type="string">
+  Nuevo nombre real del player. No puede estar vacío ni superar los 25 caracteres.
+</ParamField>
+
+<ParamField body="lastName" type="string">
+  Nuevo apellido del player. No puede estar vacío ni superar los 25 caracteres.
+</ParamField>
+
+<ParamField body="avatar" type="string">
+  Nuevo avatar del player. No puede estar vacío ni superar los 255 caracteres.
+</ParamField>
+
+### Ejemplo de request
+
+```json
+{
+  "playerName": "Bata",
+  "avatar": "nuevo-avatar.png"
+}
+```
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  El player fue actualizado correctamente. La respuesta expone únicamente los campos modificados.
+</ResponseField>
+
+### Estructura de la respuesta
+
+<ResponseField name="status" type="string">
+  Estado de la operación. Valor esperado: `success`.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Mensaje descriptivo del resultado.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Contiene únicamente los campos efectivamente modificados. Los campos que no cambiaron **no** se incluyen en la respuesta.
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "status": "success",
+  "data": {
+    "avatar": "nuevo-avatar.png"
+  },
+  "message": "Player updated successfully"
+}
+```
+
+## Errores
+
+Todos los errores comparten la misma estructura:
+
+```json
+{
+  "status": "error",
+  "code": "<CODE>",
+  "message": "<mensaje>"
+}
+```
+
+### Validaciones del payload
+
+Origen: PostgreSQL, `ERRCODE 22023`.
+
+<Warning>
+  **`INVALID_DATA`** — El payload o el `id` no cumplen con las reglas de validación del servicio.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Player id is required` | Falta el parámetro `id` en la ruta. |
+| `Player id must be greater than zero` | `id` no es un entero positivo. |
+| `No fields to update` | El body no incluye ningún campo modificable. |
+| `Player name cannot be empty` | Se envió `playerName` con valor vacío. |
+| `Player name cannot exceed 20 characters` | `playerName` supera el límite de longitud. |
+| `Name cannot be empty` | Se envió `name` con valor vacío. |
+| `Name cannot exceed 25 characters` | `name` supera el límite de longitud. |
+| `Lastname cannot be empty` | Se envió `lastName` con valor vacío. |
+| `Lastname cannot exceed 25 characters` | `lastName` supera el límite de longitud. |
+| `Avatar cannot be empty` | Se envió `avatar` con valor vacío. |
+| `Avatar cannot exceed 255 characters` | `avatar` supera el límite de longitud. |
+| `No changes detected` | Los valores enviados coinciden con los actuales. |
+
+```json INVALID_DATA
+{
+  "status": "error",
+  "code": "INVALID_DATA",
+  "message": "Player name cannot exceed 20 characters"
+}
+```
+
+### Recurso inexistente
+
+Origen: PostgreSQL, `ERRCODE P0002`.
+
+<Warning>
+  **`NO_DATA_FOUND`** — El player referenciado no existe.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Player not found` | El `id` indicado no corresponde a ningún player existente. |
+
+```json NO_DATA_FOUND
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "Player not found"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Actualización parcial:** el request solo debe incluir los campos a modificar. Los campos omitidos conservan su valor actual.
+- **Alcance acotado:** solo se pueden modificar `playerName`, `name`, `lastName` y `avatar`. El `email`, el `playerTag` y el `playerDisplay` no son editables desde este endpoint.
+- **Longitudes máximas:** `playerName` ≤ 20, `name` ≤ 25, `lastName` ≤ 25, `avatar` ≤ 255. Estos límites de update son más estrictos que los de creación para `playerName`.
+- **Detección de cambios:** si los valores enviados coinciden con los actuales, el servicio responde `No changes detected`.
+- **Respuesta acotada:** `data` incluye únicamente los campos efectivamente modificados; para leer el player completo usar [FindOne](/api-reference/players/find-one).

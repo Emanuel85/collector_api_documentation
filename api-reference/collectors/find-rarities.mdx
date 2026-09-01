@@ -1,0 +1,255 @@
+---
+title: "Find Rarities"
+sidebarTitle: "Find Rarities"
+description: "Consulta las rarezas y drop rates aplicables a un collector."
+---
+
+## Endpoint
+
+```http
+GET /collector/:collectorId/rarities
+```
+
+## Descripción
+
+Este endpoint permite **consultar las rarezas y sus `dropRate`** aplicables al collector referenciado. La respuesta incluye tanto el detalle del set de rarezas como el `collector` y el `collectorType` asociados.
+
+<Info>
+  Las rarezas del collector se derivan de su `collectorType`. La tabla `rarities` sigue siendo la **fuente de la verdad** de las rarezas para todos los collectors existentes.
+</Info>
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Lee y devuelve el set de rarezas aplicables al collector, junto con la identidad del collector y su tipo.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No modifica rarezas ni configuraciones. No expone las cartas del collector.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** sin modificaciones (solo lectura).
+
+**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+
+## Parámetros de ruta
+
+<ParamField path="collectorId" type="number" required>
+  Identificador único del collector cuyas rarezas se quieren consultar.
+</ParamField>
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  Retorna las rarezas aplicables al collector, junto con su tipo asociado.
+</ResponseField>
+
+### Estructura de la respuesta
+
+<ResponseField name="status" type="string">
+  Estado de la operación. Valor esperado: `success`.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Mensaje descriptivo del resultado.
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Arreglo con un único elemento que expone la función resuelta.
+
+  <Expandable title="Propiedades">
+    <ResponseField name="fn_find_rarities_by_collector" type="object">
+      Resultado de la consulta.
+
+      <Expandable title="Propiedades">
+        <ResponseField name="rarities" type="array">
+          Set de rarezas aplicables al collector.
+
+          <Expandable title="Propiedades de la rareza">
+            <ResponseField name="id" type="number">
+              Identificador de la rareza.
+            </ResponseField>
+
+            <ResponseField name="name" type="string">
+              Nombre de la rareza.
+            </ResponseField>
+
+            <ResponseField name="color" type="string">
+              Color hexadecimal asociado.
+            </ResponseField>
+
+            <ResponseField name="dropRate" type="number">
+              Probabilidad de aparición (porcentaje).
+            </ResponseField>
+
+            <ResponseField name="sortOrder" type="number">
+              Orden de visualización.
+            </ResponseField>
+
+            <ResponseField name="usesTypeDefault" type="boolean">
+              Indica si la rareza usa la configuración de `dropRate` heredada del `collectorType` (`true`) o un valor propio del collector (`false`).
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+
+        <ResponseField name="collector" type="object">
+          Datos básicos del collector consultado.
+
+          <Expandable title="Propiedades del collector">
+            <ResponseField name="id" type="number">
+              Identificador del collector.
+            </ResponseField>
+
+            <ResponseField name="name" type="string">
+              Nombre del collector.
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+
+        <ResponseField name="collectorType" type="object">
+          Tipo de collector asociado.
+
+          <Expandable title="Propiedades del tipo">
+            <ResponseField name="id" type="number">
+              Identificador del tipo.
+            </ResponseField>
+
+            <ResponseField name="name" type="string">
+              Nombre del tipo (`INSTITUTIONAL`, `COMMUNITY` o `COMPETITIVE`).
+            </ResponseField>
+          </Expandable>
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "status": "success",
+  "data": [
+    {
+      "fn_find_rarities_by_collector": {
+        "rarities": [
+          {
+            "id": 1,
+            "name": "COMMON",
+            "color": "#9E9E9E",
+            "dropRate": 25,
+            "sortOrder": 1,
+            "usesTypeDefault": false
+          },
+          {
+            "id": 2,
+            "name": "UNCOMMON",
+            "color": "#4CAF50",
+            "dropRate": 18,
+            "sortOrder": 2,
+            "usesTypeDefault": false
+          },
+          {
+            "id": 3,
+            "name": "RARE",
+            "color": "#2196F3",
+            "dropRate": 50,
+            "sortOrder": 3,
+            "usesTypeDefault": false
+          },
+          {
+            "id": 4,
+            "name": "EPIC",
+            "color": "#9C27B0",
+            "dropRate": 5,
+            "sortOrder": 4,
+            "usesTypeDefault": false
+          },
+          {
+            "id": 5,
+            "name": "LEGENDARY",
+            "color": "#FFC107",
+            "dropRate": 2,
+            "sortOrder": 5,
+            "usesTypeDefault": false
+          }
+        ],
+        "collector": {
+          "id": 5,
+          "name": "Collector e"
+        },
+        "collectorType": {
+          "id": 2,
+          "name": "COMMUNITY"
+        }
+      }
+    }
+  ],
+  "message": "Category found successfully."
+}
+```
+
+## Errores
+
+Todos los errores comparten la misma estructura:
+
+```json
+{
+  "status": "error",
+  "code": "<CODE>",
+  "message": "<mensaje>"
+}
+```
+
+### Validaciones del payload
+
+Origen: PostgreSQL, `ERRCODE 22023`.
+
+<Warning>
+  **`INVALID_DATA`** — El parámetro de ruta no cumple con las reglas de validación.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
+
+```json INVALID_DATA
+{
+  "status": "error",
+  "code": "INVALID_DATA",
+  "message": "Collector id must be greater than zero"
+}
+```
+
+### Recurso inexistente
+
+Origen: PostgreSQL, `ERRCODE P0002`.
+
+<Warning>
+  **`NO_DATA_FOUND`** — El collector referenciado no existe.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
+
+```json NO_DATA_FOUND
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "Collector not found"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Rarezas derivadas del tipo:** el set de rarezas de un collector se determina a partir de su `collectorType` (`INSTITUTIONAL`, `COMMUNITY` o `COMPETITIVE`). Este endpoint expone las rarezas y `dropRate` efectivamente aplicables al collector referenciado.
+- **`usesTypeDefault`:** indica si el `dropRate` de la rareza proviene de la configuración heredada del `collectorType` (`true`) o de un valor propio del collector (`false`).
+- **Fuente de la verdad:** la tabla `rarities` es la fuente de la verdad para todas las rarezas del sistema; este endpoint la consulta y la asocia al contexto del collector.
+- **Alcance acotado:** el servicio solo devuelve el set de rarezas y la identidad mínima del collector y su tipo. No expone cartas, categorías ni otros datos del collector.

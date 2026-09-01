@@ -1,0 +1,147 @@
+---
+title: "FindAll"
+sidebarTitle: "FindAll"
+description: "Retorna la lista completa de players con su playerDisplay derivado."
+---
+
+## Endpoint
+
+```http
+GET /player
+```
+
+## Descripción
+
+Este endpoint devuelve **todos los players** registrados en el sistema, junto con su `player_display` (identificador visible construido a partir de `player_name` y `player_tag`).
+
+<Info>
+  Los campos de esta respuesta se exponen en formato `snake_case` (`id_player`, `player_name`, `player_tag`, `player_display`, `create_at`), a diferencia de [FindOne](/api-reference/players/find-one), que devuelve el player en `camelCase`.
+</Info>
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Lee y devuelve el listado completo de players con sus datos básicos y `player_display`.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No modifica ningún recurso. No incluye datos operativos ni collectors asociados al player.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** sin modificaciones (solo lectura).
+
+**Restricciones:** sin restricciones de acceso.
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  Retorna el listado de players correctamente.
+</ResponseField>
+
+### Estructura de la respuesta
+
+<ResponseField name="status" type="string">
+  Estado de la operación. Valor esperado: `success`.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Mensaje descriptivo del resultado.
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Arreglo de players.
+
+  <Expandable title="Propiedades del player">
+    <ResponseField name="id_player" type="number">
+      Identificador único del player.
+    </ResponseField>
+
+    <ResponseField name="player_name" type="string">
+      Nombre público del player.
+    </ResponseField>
+
+    <ResponseField name="player_tag" type="number">
+      Tag numérico asignado dentro del `player_name`.
+    </ResponseField>
+
+    <ResponseField name="player_display" type="string">
+      Identificador visible con formato `playerName#0000`.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      Nombre real del player.
+    </ResponseField>
+
+    <ResponseField name="lastname" type="string">
+      Apellido del player.
+    </ResponseField>
+
+    <ResponseField name="email" type="string">
+      Correo electrónico del player.
+    </ResponseField>
+
+    <ResponseField name="avatar" type="string">
+      URL o nombre de archivo del avatar.
+    </ResponseField>
+
+    <ResponseField name="create_at" type="string (ISO 8601)">
+      Fecha de creación del player.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "status": "success",
+  "data": [
+    {
+      "id_player": 1,
+      "player_name": "ElChochinote",
+      "player_tag": 1,
+      "player_display": "ElChochinote#0001",
+      "name": "Cristian",
+      "lastname": "Orona2",
+      "email": "mail@mail.com",
+      "avatar": "https://example.com/image.jpg",
+      "create_at": "2026-07-29T06:42:57.585Z"
+    },
+    {
+      "id_player": 3,
+      "player_name": "Limp",
+      "player_tag": 2,
+      "player_display": "Limp#0002",
+      "name": "Emanuel",
+      "lastname": "Quintanilla",
+      "email": "mai22l@mail.com",
+      "avatar": "avatar.png",
+      "create_at": "2026-07-29T06:48:31.330Z"
+    },
+    {
+      "id_player": 8,
+      "player_name": "Bata",
+      "player_tag": 1,
+      "player_display": "Bata#0001",
+      "name": "Barbie",
+      "lastname": "Queirolo",
+      "email": "barbiequeirolo@mail.com",
+      "avatar": "avatar.png",
+      "create_at": "2026-08-31T20:29:34.527Z"
+    }
+  ],
+  "message": "Player retrieved successfully"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **`player_display` derivado:** el identificador visible se construye combinando `player_name` y `player_tag` con padding de 4 dígitos, por ejemplo `Bata#0001`.
+- **Formato de nombres:** los campos de este listado se exponen en `snake_case`. El detalle de un player individual ([FindOne](/api-reference/players/find-one)) se devuelve en `camelCase`.
+- **Alcance de datos:** la respuesta expone datos básicos del player. No incluye collectors, inventarios ni datos operativos.

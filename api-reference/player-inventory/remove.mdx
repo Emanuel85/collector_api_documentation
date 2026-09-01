@@ -1,0 +1,225 @@
+---
+title: "Remove"
+sidebarTitle: "Remove"
+description: "Elimina unidades del inventario de un player conservando el desbloqueo histórico de la card."
+---
+
+<Warning>
+  Este endpoint es de uso **administrativo o de sistema**. No está pensado para acceso directo desde usuarios finales.
+</Warning>
+
+## Endpoint
+
+```http
+POST /player/:playerId/inventory/remove
+```
+
+## Descripción
+
+Este endpoint permite **eliminar una o varias unidades de cards del inventario de un player**. La operación modifica únicamente `player_inventory` y **no** afecta el registro histórico en `player_collector_card`, por lo que una card continúa figurando como desbloqueada aunque el jugador ya no conserve ninguna unidad.
+
+<Info>
+  Los registros involucrados se bloquean mediante `FOR UPDATE` para evitar modificaciones simultáneas sobre las mismas cantidades.
+</Info>
+
+### Comportamiento según cantidad removida
+
+- **Remoción parcial:** `quantity = 5` en inventario y `quantity = 2` a remover → `remainingQuantity = 3` y la fila permanece.
+- **Remoción total:** `quantity = 2` en inventario y `quantity = 2` a remover → `remainingQuantity = 0` y la fila se elimina.
+
+En ambos casos, `player_collector_card` permanece sin cambios.
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Valida player e inventario, bloquea las filas involucradas y reduce o elimina las cantidades solicitadas de `player_inventory`.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No modifica `player_collector_card`. No elimina desbloqueos históricos. No admite quitar más unidades de las disponibles.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** únicamente `player_inventory` (reducción o eliminación de filas).
+
+**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+
+## Parámetros de ruta
+
+<ParamField path="playerId" type="number" required>
+  Identificador del player propietario del inventario.
+</ParamField>
+
+## Cuerpo de la solicitud
+
+<ParamField body="items" type="array" required>
+  Arreglo con las filas de inventario a reducir. Debe contener al menos un elemento.
+
+  <Expandable title="Propiedades de cada item">
+    <ParamField body="inventoryId" type="number" required>
+      Fila específica de `player_inventory` a modificar. Debe pertenecer al player indicado en la ruta.
+    </ParamField>
+
+    <ParamField body="quantity" type="number" required>
+      Cantidad de unidades a eliminar de esa fila. No puede superar el stock disponible.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<Note>
+  No es necesario enviar `cardId`, `collectorId`, `grade` ni `originId`: todos esos datos se derivan de `inventoryId`.
+</Note>
+
+### Ejemplo de request
+
+```json
+{
+  "items": [
+    { "inventoryId": 3, "quantity": 1 },
+    { "inventoryId": 5, "quantity": 2 }
+  ]
+}
+```
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  Retorna un arreglo con el resultado de cada remoción.
+</ResponseField>
+
+### Estructura de la respuesta
+
+La respuesta es un arreglo plano con un elemento por item procesado.
+
+<ResponseField name="inventoryId" type="number">
+  Fila de `player_inventory` afectada.
+</ResponseField>
+
+<ResponseField name="player" type="object">
+  Player propietario del inventario.
+</ResponseField>
+
+<ResponseField name="card" type="object">
+  Card afectada.
+</ResponseField>
+
+<ResponseField name="collector" type="object">
+  Collector al que pertenece la card.
+</ResponseField>
+
+<ResponseField name="grade" type="number">
+  Grado correspondiente al registro de inventario.
+</ResponseField>
+
+<ResponseField name="quantityRemoved" type="number">
+  Cantidad efectivamente eliminada durante la operación.
+</ResponseField>
+
+<ResponseField name="remainingQuantity" type="number">
+  Cantidad restante en el registro. Si es `0`, la fila fue eliminada.
+</ResponseField>
+
+<ResponseField name="inventoryItemDeleted" type="boolean">
+  `true` si la fila de `player_inventory` fue eliminada completamente; `false` si solo se redujo su cantidad.
+</ResponseField>
+
+<ResponseField name="cardUnlockPreserved" type="boolean">
+  Actualmente siempre devuelve `true`. Indica que `player_collector_card` no fue eliminado y la card permanece desbloqueada para el player.
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+[
+  {
+    "inventoryId": 3,
+    "player": { "id": 7, "name": "DarkerHei" },
+    "card": { "id": 11, "name": "Pikachu" },
+    "collector": { "id": 20, "name": "Pokemon" },
+    "grade": 8.5,
+    "quantityRemoved": 1,
+    "remainingQuantity": 2,
+    "inventoryItemDeleted": false,
+    "cardUnlockPreserved": true
+  }
+]
+```
+
+## Errores
+
+Todos los errores comparten la misma estructura:
+
+```json
+{
+  "status": "error",
+  "code": "<CODE>",
+  "message": "<mensaje>"
+}
+```
+
+### Validaciones del payload
+
+Origen: PostgreSQL, `ERRCODE 22023`.
+
+<Warning>
+  **`INVALID_DATA`** — El payload o los parámetros no cumplen con las reglas de validación del servicio.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Player id is required` | Falta `playerId` en la ruta. |
+| `Player id must be greater than zero` | `playerId` no es entero positivo. |
+| `Inventory items are required` | Falta el campo `items` en el body. |
+| `Inventory items must be a JSON array` | `items` no es un arreglo JSON. |
+| `At least one inventory item must be provided` | El arreglo `items` está vacío. |
+| `Every inventory item must be a JSON object` | Algún elemento no es un objeto. |
+| `Every inventory item must contain inventoryId and quantity` | Falta algún campo obligatorio. |
+| `inventoryId and quantity must be numbers` | Tipos inválidos. |
+| `inventoryId must be an integer greater than zero` | `inventoryId` no es entero positivo. |
+| `quantity must be an integer greater than zero` | `quantity` no es entero positivo. |
+| `Duplicate inventory ids are not allowed` | `inventoryId` repetidos dentro del batch. |
+| `One or more remove quantities exceed the available inventory quantity` | La cantidad solicitada supera el stock disponible. |
+
+```json INVALID_DATA
+{
+  "status": "error",
+  "code": "INVALID_DATA",
+  "message": "One or more remove quantities exceed the available inventory quantity"
+}
+```
+
+### Recursos inexistentes
+
+Origen: PostgreSQL, `ERRCODE P0002`.
+
+<Warning>
+  **`NO_DATA_FOUND`** — Algún recurso referenciado no existe o no pertenece al player.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Player not found` | El `playerId` no existe. |
+| `One or more inventory items do not belong to the player` | Algún `inventoryId` no pertenece al player indicado. |
+
+```json NO_DATA_FOUND
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "One or more inventory items do not belong to the player"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Alcance acotado a `player_inventory`:** la operación solo modifica el inventario. `player_collector_card` no se toca.
+- **Desbloqueo conservado:** una card continúa figurando como desbloqueada dentro del collector aunque su cantidad quede en `0`. `cardUnlockPreserved` refleja este comportamiento.
+- **Concurrencia:** las filas involucradas se bloquean con `FOR UPDATE` para evitar condiciones de carrera sobre las mismas cantidades.
+- **Sin overdraft:** no se admite eliminar más unidades que las disponibles; el servicio devuelve `INVALID_DATA` cuando esto ocurre.
+- **Deduplicación por `inventoryId`:** el batch no admite `inventoryId` repetidos.
+- **Referencia por `inventoryId`:** la fila indicada define automáticamente `cardId`, `collectorId`, `grade` y `originId`; el request no los envía.
+- **Uso administrativo:** este endpoint no está expuesto a usuarios finales.

@@ -1,0 +1,135 @@
+---
+title: "Find Rarities"
+sidebarTitle: "Find Rarities"
+description: "Consulta las rarezas y drop rates configurados para un tipo de collector."
+---
+
+## Endpoint
+
+```http
+GET /collector-type/:typeId/rarities
+```
+
+## Descripción
+
+Este endpoint permite **consultar las rarezas y sus `dropRate`** configurados para un tipo de collector específico. La respuesta incluye tanto el set de rarezas como la identidad mínima del `collectorType` referenciado.
+
+<Info>
+  Las rarezas devueltas por este endpoint son la **configuración por defecto** que hereda todo collector que use este tipo. Las modificaciones sobre estas rarezas pueden propagarse a los collectors dependientes (ver [Update Rarities](/api-reference/collector-types/update-rarities)).
+</Info>
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Lee y devuelve el set de rarezas configurado para el tipo de collector referenciado, junto con su identidad.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No modifica rarezas ni configuraciones. No expone los collectors que utilizan el tipo.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** sin modificaciones (solo lectura).
+
+**Restricciones:** sin restricciones de acceso.
+
+## Parámetros de ruta
+
+<ParamField path="typeId" type="number" required>
+  Identificador único del tipo de collector cuyas rarezas se quieren consultar.
+</ParamField>
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  Retorna las rarezas configuradas para el tipo de collector.
+</ResponseField>
+
+### Estructura de la respuesta
+
+<ResponseField name="status" type="string">
+  Estado de la operación. Valor esperado: `success`.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Mensaje descriptivo del resultado.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Contiene el set de rarezas y el tipo de collector asociado.
+
+  <Expandable title="Propiedades">
+    <ResponseField name="rarities" type="array">
+      Set de rarezas configurado para el tipo.
+
+      <Expandable title="Propiedades de la rareza">
+        <ResponseField name="id" type="number">
+          Identificador de la rareza.
+        </ResponseField>
+
+        <ResponseField name="name" type="string">
+          Nombre de la rareza.
+        </ResponseField>
+
+        <ResponseField name="color" type="string">
+          Color hexadecimal asociado.
+        </ResponseField>
+
+        <ResponseField name="dropRate" type="number">
+          Probabilidad de aparición (porcentaje).
+        </ResponseField>
+
+        <ResponseField name="sortOrder" type="number">
+          Orden de visualización.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="collectorType" type="object">
+      Tipo de collector referenciado.
+
+      <Expandable title="Propiedades del tipo">
+        <ResponseField name="id" type="number">
+          Identificador del tipo.
+        </ResponseField>
+
+        <ResponseField name="name" type="string">
+          Nombre del tipo (`INSTITUTIONAL`, `COMMUNITY` o `COMPETITIVE`).
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "status": "success",
+  "data": {
+    "rarities": [
+      { "id": 1, "name": "COMMON", "color": "#9E9E9E", "dropRate": 50, "sortOrder": 1 },
+      { "id": 2, "name": "UNCOMMON", "color": "#4CAF50", "dropRate": 35, "sortOrder": 2 },
+      { "id": 3, "name": "RARE", "color": "#2196F3", "dropRate": 9, "sortOrder": 3 },
+      { "id": 4, "name": "EPIC", "color": "#9C27B0", "dropRate": 5, "sortOrder": 4 },
+      { "id": 5, "name": "LEGENDARY", "color": "#FFC107", "dropRate": 1, "sortOrder": 5 }
+    ],
+    "collectorType": {
+      "id": 2,
+      "name": "COMMUNITY"
+    }
+  },
+  "message": "Collector type found successfully."
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Configuración del tipo, no del collector:** este endpoint devuelve las rarezas configuradas a nivel del `collectorType`. Para consultar las rarezas aplicables a un collector puntual (con sus posibles overrides), usar [Find Rarities de Collectors](/api-reference/collectors/find-rarities).
+- **Suma de `dropRate`:** la configuración del tipo se mantiene con `dropRate` que suman exactamente `100` como invariante del sistema.
+- **Alcance acotado:** el servicio solo devuelve las rarezas y la identidad mínima del tipo. No expone los collectors asociados ni datos adicionales del tipo.

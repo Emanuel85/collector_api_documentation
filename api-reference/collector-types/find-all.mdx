@@ -1,0 +1,104 @@
+---
+title: "FindAll"
+sidebarTitle: "FindAll"
+description: "Retorna la lista completa de tipos de collector existentes."
+---
+
+## Endpoint
+
+```http
+GET /collector-type
+```
+
+## Descripción
+
+Este endpoint devuelve **todos los tipos de collector** disponibles en el sistema. Los tipos definen el conjunto de rarezas aplicables a un collector al momento de su creación.
+
+<Info>
+  Los tipos actualmente soportados son `INSTITUTIONAL`, `COMMUNITY` y `COMPETITIVE`. Cada uno determina el set de rarezas por defecto que verán los collectors creados bajo ese tipo.
+</Info>
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Lee y devuelve el listado completo de tipos de collector.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No modifica ningún recurso. No expone las rarezas asociadas al tipo; para eso se usa [Find Rarities](/api-reference/collector-types/find-rarities).
+  </Card>
+</CardGroup>
+
+**Puede modificar:** sin modificaciones (solo lectura).
+
+**Restricciones:** sin restricciones de acceso.
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  Retorna el listado de tipos de collector correctamente.
+</ResponseField>
+
+### Estructura de la respuesta
+
+<ResponseField name="status" type="string">
+  Estado de la operación. Valor esperado: `success`.
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Mensaje descriptivo del resultado.
+</ResponseField>
+
+<ResponseField name="data" type="array">
+  Arreglo de tipos de collector.
+
+  <Expandable title="Propiedades del tipo">
+    <ResponseField name="id" type="number">
+      Identificador único del tipo.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      Nombre del tipo (`INSTITUTIONAL`, `COMMUNITY` o `COMPETITIVE`).
+    </ResponseField>
+
+    <ResponseField name="description" type="string">
+      Descripción del tipo.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "status": "success",
+  "data": [
+    {
+      "id": 1,
+      "name": "INSTITUTIONAL",
+      "description": "Collector creado por una institución, marca, club, escuela, empresa u organización."
+    },
+    {
+      "id": 2,
+      "name": "COMMUNITY",
+      "description": "Collector estándar creado por usuarios o creadores para compartir y coleccionar dentro de la comunidad."
+    },
+    {
+      "id": 3,
+      "name": "COMPETITIVE",
+      "description": "Collector orientado a temporadas, competencias, rankings o eventos de duración limitada."
+    }
+  ],
+  "message": "Collector types retrieved successfully."
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Catálogo cerrado:** el listado devuelve los tipos actualmente soportados por el sistema. Los tipos no se crean ni eliminan a través de la API.
+- **Alcance de datos:** la respuesta expone únicamente `id`, `name` y `description`. Las rarezas y su configuración se consultan vía [Find Rarities](/api-reference/collector-types/find-rarities).

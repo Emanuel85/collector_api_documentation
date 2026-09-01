@@ -1,0 +1,177 @@
+---
+title: "Unfollow"
+sidebarTitle: "Unfollow"
+description: "Elimina la relación player_collector sin afectar al collector ni al player."
+---
+
+## Endpoint
+
+```http
+DELETE /players/:playerId/albums/:collectorId
+```
+
+## Descripción
+
+Este endpoint permite que un **player deje de seguir un collector**, eliminando su registro en `player_collector`. Aunque el método HTTP es `DELETE`, la operación **no elimina el collector** del sistema: solo destruye la relación entre ese player y ese collector.
+
+<Info>
+  Este endpoint no cuenta con body. Tanto `playerId` como `collectorId` se toman directamente de los parámetros de la ruta.
+</Info>
+
+Relación afectada conceptualmente:
+
+```text
+Player
+   ↓
+player_collector   ← se elimina este registro
+   ↓
+Collector
+```
+
+Al quitar esa relación, servicios que la requieran como prerequisito (por ejemplo, [Add](/api-reference/player-inventory/add), [Trade](/api-reference/player-inventory/trade) y [Gift](/api-reference/player-inventory/gift)) dejarán de permitir operaciones sobre cards de ese collector para el player.
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Valida player y collector, y elimina únicamente el registro correspondiente en `player_collector`.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No elimina el collector ni el player. No modifica cards, inventarios ni desbloqueos históricos (`player_collector_card`).
+  </Card>
+</CardGroup>
+
+**Puede modificar:** únicamente `player_collector` (eliminación del vínculo).
+
+**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+
+## Parámetros de ruta
+
+<ParamField path="playerId" type="number" required>
+  Identificador del player que deja de seguir el collector.
+</ParamField>
+
+<ParamField path="collectorId" type="number" required>
+  Identificador del collector cuya relación con el player será eliminada.
+</ParamField>
+
+### Ejemplo
+
+```http
+DELETE /players/7/albums/20
+```
+
+Significa: el player `7` deja de tener agregado el collector `20`.
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  Retorna los datos de la relación eliminada.
+</ResponseField>
+
+### Estructura de la respuesta
+
+<ResponseField name="playerCollectorId" type="number">
+  Identificador del registro de `player_collector` que fue eliminado.
+</ResponseField>
+
+<ResponseField name="playerId" type="number">
+  Player que dejó de seguir el collector.
+</ResponseField>
+
+<ResponseField name="collector" type="object">
+  Collector removido de los álbumes del player.
+
+  <Expandable title="Propiedades">
+    <ResponseField name="id" type="number">
+      Identificador del collector.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      Nombre del collector.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "playerCollectorId": 15,
+  "playerId": 7,
+  "collector": {
+    "id": 20,
+    "name": "Pokemon"
+  }
+}
+```
+
+## Errores
+
+Todos los errores comparten la misma estructura:
+
+```json
+{
+  "status": "error",
+  "code": "<CODE>",
+  "message": "<mensaje>"
+}
+```
+
+### Validaciones del servicio
+
+Origen: PostgreSQL, `ERRCODE 22023`.
+
+<Warning>
+  **`INVALID_DATA`** — Los parámetros de ruta no cumplen con las reglas de validación.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Player id is required` | Falta `playerId` en la ruta. |
+| `Player id must be greater than zero` | `playerId` no es un entero positivo. |
+| `Collector id is required` | Falta `collectorId` en la ruta. |
+| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
+
+```json INVALID_DATA
+{
+  "status": "error",
+  "code": "INVALID_DATA",
+  "message": "Player id must be greater than zero"
+}
+```
+
+### Recursos inexistentes
+
+Origen: PostgreSQL, `ERRCODE P0002`.
+
+<Warning>
+  **`NO_DATA_FOUND`** — El player, el collector o la relación entre ambos no existen.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Player not found` | El `playerId` no corresponde a ningún player existente. |
+| `Collector not found` | El `collectorId` no corresponde a ningún collector existente. |
+| `The player does not have this album added` | El player no tiene agregado ese collector; no existe registro en `player_collector` para eliminar. |
+
+```json NO_DATA_FOUND
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "The player does not have this album added"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Alcance acotado a `player_collector`:** la operación elimina únicamente el vínculo. El collector y el player permanecen intactos.
+- **Desbloqueos históricos conservados:** el registro en `player_collector_card` de cards ya desbloqueadas no se ve afectado por este endpoint.
+- **Impacto en inventario:** al perder el follow, servicios que lo requieren como prerequisito ([Add](/api-reference/player-inventory/add), [Trade](/api-reference/player-inventory/trade), [Gift](/api-reference/player-inventory/gift)) rechazarán operaciones sobre cards de ese collector para el player.
+- **Sin body:** los identificadores viajan exclusivamente por parámetros de ruta.
+- **Reversible:** el follow puede recrearse en cualquier momento con [Follow](/api-reference/player-collectors/follow); el nuevo registro obtendrá un `playerCollectorId` diferente al anterior.

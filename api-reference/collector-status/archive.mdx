@@ -1,0 +1,160 @@
+---
+title: "Archive"
+sidebarTitle: "Archive"
+description: "Archiva un collector publicado sin eliminar su información asociada."
+---
+
+## Endpoint
+
+```http
+POST /collector/:collectorId/archive
+```
+
+## Descripción
+
+Este endpoint permite **archivar** un collector, transicionándolo al estado `ARCHIVED`. La operación es una decisión del usuario para retirar temporal o permanentemente un collector, sin eliminar información, progreso, cartas, inventarios ni configuraciones asociadas.
+
+<Info>
+  Solo un collector en estado `PUBLISHED` puede pasar a `ARCHIVED`. Para revertir la operación se utiliza [Restore](/api-reference/collector-status/restore).
+</Info>
+
+## Responsabilidades y alcance
+
+<CardGroup cols={2}>
+  <Card title="Qué hace" icon="circle-check">
+    Cambia el estado del collector a `ARCHIVED` preservando toda la información asociada.
+  </Card>
+
+  <Card title="Qué NO hace" icon="circle-xmark">
+    No elimina cartas, inventarios, categorías ni configuraciones. No permite archivar desde estados distintos de `PUBLISHED`.
+  </Card>
+</CardGroup>
+
+**Puede modificar:** el `status` del collector referenciado.
+
+**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+
+## Parámetros de ruta
+
+<ParamField path="collectorId" type="number" required>
+  Identificador único del collector a archivar.
+</ParamField>
+
+## Cuerpo de la solicitud
+
+Este endpoint no acepta body.
+
+## Respuestas
+
+<ResponseField name="200 Success" type="OK">
+  El collector fue archivado correctamente.
+</ResponseField>
+
+### Estructura de la respuesta
+
+<ResponseField name="collector" type="object">
+  Datos básicos del collector archivado.
+
+  <Expandable title="Propiedades del collector">
+    <ResponseField name="id" type="number">
+      Identificador del collector.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      Nombre del collector.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="status" type="object">
+  Estado final del collector tras la transición.
+
+  <Expandable title="Propiedades del estado">
+    <ResponseField name="id" type="number">
+      Identificador del estado.
+    </ResponseField>
+
+    <ResponseField name="name" type="string">
+      Nombre del estado. Valor esperado: `ARCHIVED`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Ejemplo de respuesta
+
+```json 200 OK
+{
+  "collector": { "id": 20, "name": "Pokemon" },
+  "status": { "id": 3, "name": "ARCHIVED" }
+}
+```
+
+## Errores
+
+Todos los errores comparten la misma estructura:
+
+```json
+{
+  "status": "error",
+  "code": "<CODE>",
+  "message": "<mensaje>"
+}
+```
+
+### Validaciones del servicio
+
+Origen: PostgreSQL, `ERRCODE 22023`.
+
+<Warning>
+  **`INVALID_DATA`** — El collector no puede archivarse en su estado actual.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Collector id is required` | Falta el parámetro `collectorId` en la ruta. |
+| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
+| `Collector is already archived` | El collector ya se encuentra en estado `ARCHIVED`. |
+| `Draft collectors cannot be archived` | Un collector en `DRAFT` no puede pasar directamente a `ARCHIVED`. |
+| `Disabled collectors cannot be archived by the user` | Los collectors en `DISABLED` no pueden ser archivados por el usuario. |
+| `Collector cannot be archived from its current status` | El estado actual del collector no admite la transición a `ARCHIVED`. |
+
+```json INVALID_DATA
+{
+  "status": "error",
+  "code": "INVALID_DATA",
+  "message": "Draft collectors cannot be archived"
+}
+```
+
+### Recursos inexistentes
+
+Origen: PostgreSQL, `ERRCODE P0002`.
+
+<Warning>
+  **`NO_DATA_FOUND`** — El collector referenciado no existe o falta la configuración del estado `ARCHIVED`.
+</Warning>
+
+| `message` | Motivo |
+| --- | --- |
+| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
+| `ARCHIVED collector status configuration not found` | No se encontró la configuración del estado `ARCHIVED` en el sistema. |
+
+```json NO_DATA_FOUND
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "Collector not found"
+}
+```
+
+## Consideraciones del servicio
+
+<Tip>
+  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
+</Tip>
+
+- **Transición única desde `PUBLISHED`:** solo los collectors en `PUBLISHED` pueden ser archivados. Cualquier otro estado (`DRAFT`, `DISABLED`, `ARCHIVED`) genera error.
+- **Preservación de datos:** archivar no elimina información del collector: cartas, inventarios, categorías y configuraciones se conservan tal como estaban.
+- **Reversible:** un collector archivado puede volver a `PUBLISHED` mediante [Restore](/api-reference/collector-status/restore), que revalida los requisitos de publicación.
+- **Acción del usuario:** archivar es una decisión propia del usuario. No debe confundirse con [Disable](/api-reference/collector-status/disable), que es una operación administrativa.
+- **Sin body:** el endpoint no recibe payload.
