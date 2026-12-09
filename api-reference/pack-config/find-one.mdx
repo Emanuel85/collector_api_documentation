@@ -1,0 +1,50 @@
+---
+title: "Consultar configuración de sobre"
+description: "Consulta una configuración concreta por tipo y cantidad de Cards."
+---
+
+En KiVo, esta operación consulta una configuración concreta por tipo y cantidad de Cards.
+
+```http
+GET /pack/:collectorTypeId/slot-config/:cardsQuantity
+```
+
+## Acceso
+
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `collectorTypeId` | Identificador del recurso indicado en la ruta. |
+| `cardsQuantity` | Cantidad de Cards de esa definición de sobre. |
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `collectorTypeId`, `collectorType`, `cardsQuantity`, `slots`, `slotOrder`, `rarities`, `rarityId`, `rarity`, `dropRate`. La forma anidada corresponde al resultado del recurso.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_findone_pack_slot_config`
+  - Recibe: `p_collector_type_id INT`, `p_cards_quantity INT`.
+  - Devuelve: `JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

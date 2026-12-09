@@ -1,240 +1,72 @@
 ---
-title: "Update"
-sidebarTitle: "Update"
-description: "Actualiza los campos básicos de una o más cartas de un collector: name, description e imageUrl."
+title: "Actualizar Cards"
+description: "Edita el lote de Cards y los campos permitidos, revalidando acceso e imágenes."
 ---
 
-## Endpoint
+En KiVo, esta operación edita el lote de Cards y los campos permitidos, revalidando acceso e imágenes.
 
 ```http
 PATCH /cards/collector/:collectorId
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **actualizar los campos básicos** (`name`, `description`, `imageUrl`) de una o múltiples cartas dentro de un collector. Los campos se pueden enviar de forma conjunta o por separado; solo se modifican los que estén presentes en cada carta del request.
-
-<Info>
-  Este endpoint está acotado a los datos básicos de la carta. Para habilitar o deshabilitar cartas se utiliza el endpoint [Update Status](/api-reference/cards/update-status).
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Actualiza uno o más de los campos `name`, `description` e `imageUrl` de una o varias cartas del collector referenciado.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica la rareza ni el estado `isActive`. No cambia el template si la carta ya tiene atributos cargados.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** los campos `name`, `description`, `imageUrl` y, bajo condiciones, `templateId` de las cartas asociadas al `collectorId` indicado.
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="collectorId" type="number" required>
-  Identificador único del collector al que pertenecen las cartas.
-</ParamField>
+| Parámetro | Descripción |
+| --- | --- |
+| `collectorId` | Identificador de la colección. |
 
 ## Cuerpo de la solicitud
 
-<ParamField body="cards" type="array" required>
-  Arreglo de cartas a actualizar. Debe contener al menos un elemento y no admite `id` duplicados.
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `cards` | `object[]` | Sí | Arreglo; Mínimo de elementos 1 |
 
-  <Expandable title="Propiedades de cada carta">
-    <ParamField body="id" type="number" required>
-      Identificador de la carta a modificar. Debe pertenecer al collector y ser mayor a cero.
-    </ParamField>
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `cards[].id` | `number` | Sí | Entero; Mínimo 1 |
+| `cards[].imageUrl` | `string` | No | Key o referencia de imagen según el contrato del recurso. Texto; Longitud máxima 255 |
+| `cards[].backImageUrl` | `string o null` | No | Referencia del dorso. Texto; Longitud máxima 255 |
+| `cards[].name` | `string` | No | Nombre del recurso o dato personal según esta operación. Texto; Longitud máxima 100 |
+| `cards[].description` | `string o null` | No | Descripción del recurso o de la actualización. Texto; Longitud máxima 255 |
+| `cards[].templateId` | `number` | No | Identificador del template. Entero; Mínimo 1 |
 
-    <ParamField body="name" type="string">
-      Nuevo nombre. Cadena no vacía de hasta 100 caracteres.
-    </ParamField>
-
-    <ParamField body="description" type="string">
-      Nueva descripción. Cadena de hasta 255 caracteres.
-    </ParamField>
-
-    <ParamField body="imageUrl" type="string">
-      Nueva URL o nombre de archivo de la imagen. Cadena no vacía de hasta 255 caracteres.
-    </ParamField>
-
-    <ParamField body="templateId" type="number">
-      Nuevo template de diseño. Solo se admite si la carta aún no tiene atributos cargados.
-    </ParamField>
-  </Expandable>
-</ParamField>
-
-### Ejemplo de request
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
 ```json
 {
   "cards": [
     {
-      "id": 1,
-      "name": "Gummoss V2"
-    },
-    {
-      "id": 2,
-      "description": "Nueva descripción",
-      "imageUrl": "lamball-v2.png"
+      "id": 1
     }
   ]
 }
 ```
 
-## Respuestas
+## Respuesta
 
-<ResponseField name="200 Success" type="OK">
-  Las cartas se actualizaron correctamente. La respuesta expone únicamente los campos efectivamente modificados por cada carta.
-</ResponseField>
+**HTTP 200.** `status`, `message` y `data` con el arreglo de cambios de Cards.
 
-### Estructura de la respuesta
+## Errores y tratamiento
 
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-<ResponseField name="data" type="object">
-  Contiene el detalle de los cambios aplicados.
+## Referencia técnica breve
 
-  <Expandable title="Propiedades">
-    <ResponseField name="p_changes" type="array">
-      Listado de cartas modificadas. Cada elemento incluye el `id` y únicamente los campos actualizados con su valor final.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
+- `sp_updatecards`: llamada observada en el backend; firma completa no disponible en las fuentes SQL locales.
 
-### Ejemplo de respuesta
+## Fuentes de contraste
 
-```json 200 OK
-{
-  "status": "success",
-  "data": {
-    "p_changes": [
-      {
-        "id": 1,
-        "name": "Gummoss V23"
-      },
-      {
-        "id": 2,
-        "imageUrl": "lamball-v4.png",
-        "description": "Nueva descripción para.."
-      }
-    ]
-  },
-  "message": "Cards created successfully"
-}
-```
+`collector_app/src/cards/cards.controller.ts` · `collector_app/src/cards/cards.service.ts` · `collector_app/src/cards/dto/updateCards.dto.ts`.
 
-## Errores
-
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Validaciones del payload
-
-Origen: PostgreSQL, `ERRCODE 22023`.
-
-<Warning>
-  **`INVALID_DATA`** — El payload no cumple con las reglas de validación del servicio.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `Collector id is required` | Falta el parámetro `collectorId` en la ruta. |
-| `Cards are required` | Falta el campo `cards` en el body. |
-| `Cards must be a JSON array` | `cards` no es un arreglo JSON. |
-| `At least one card must be provided` | El arreglo `cards` está vacío. |
-| `Every card must be a JSON object` | Algún elemento de `cards` no es un objeto. |
-| `Every card must contain an id` | Falta el campo `id` en alguna de las cartas. |
-| `Card id must be a number` | Algún `id` no es un número. |
-| `Card id must be greater than zero` | Algún `id` no es un entero positivo. |
-| `Duplicate card ids are not allowed` | Hay `id` de carta repetidos en el arreglo. |
-| `Every card must contain at least one field to update` | Alguna carta no incluye ningún campo modificable además del `id`. |
-| `Card name must be a non-empty string with a maximum of 100 characters` | `name` vacío o supera los 100 caracteres. |
-| `Card imageUrl must be a non-empty string with a maximum of 255 characters` | `imageUrl` vacío o supera los 255 caracteres. |
-| `Card description must be a string with a maximum of 255 characters` | `description` supera los 255 caracteres. |
-| `templateId must be a number greater than zero` | `templateId` no es un entero positivo. |
-| `Inactive templates cannot be assigned to cards` | El `templateId` referenciado corresponde a un template inactivo. |
-| `The template cannot be changed because the card already has attributes` | Se intentó cambiar el `templateId` de una carta que ya tiene atributos cargados. |
-| `No changes detected` | Los valores enviados coinciden con los actuales, por lo que no hay nada que modificar. |
-
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "No changes detected"
-}
-```
-
-### Conflictos de unicidad
-
-Origen: PostgreSQL, `ERRCODE 23505`.
-
-<Warning>
-  **`DUPLICATE_VALUE`** — El cambio generaría una carta duplicada dentro del collector.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `A card with the same name and rarity already exists in this collector` | Ya existe una carta con el mismo `name` \+ `rarityId` dentro del collector. |
-
-```json DUPLICATE_VALUE
-{
-  "status": "error",
-  "code": "DUPLICATE_VALUE",
-  "message": "A card with the same name and rarity already exists in this collector"
-}
-```
-
-### Recursos inexistentes
-
-Origen: PostgreSQL, `ERRCODE P0002`.
-
-<Warning>
-  **`NO_DATA_FOUND`** — Alguno de los recursos referenciados no existe o no pertenece al collector.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
-| `One or more cards do not belong to this collector` | Alguna de las cartas del arreglo no pertenece al collector referenciado. |
-| `One or more templates do not exist` | Algún `templateId` enviado no existe en el sistema. |
-
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "One or more cards do not belong to this collector"
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Actualización parcial por carta:** cada elemento del arreglo puede enviar uno o más campos modificables, pero **debe incluir al menos uno** además del `id`.
-- **Alcance acotado:** este endpoint no modifica la rareza (`rarityId`) ni el estado `isActive` de la carta. El cambio de estado se gestiona desde [Update Status](/api-reference/cards/update-status).
-- **Cambio de template condicionado:** el `templateId` solo puede modificarse mientras la carta **no tenga atributos cargados**. Una vez cargados, el template queda inmutable.
-- **Templates activos:** el `templateId` referenciado debe corresponder a un template **activo**.
-- **Pertenencia obligatoria:** todos los `id` enviados deben pertenecer al collector indicado en la ruta.
-- **Detección de cambios:** si los valores enviados coinciden con los actuales, el servicio responde `No changes detected` en lugar de ejecutar un update vacío.
-- **Unicidad `name` \+ `rarityId`:** el cambio no puede generar una carta con el mismo `name` y `rarityId` que otra ya existente dentro del collector.
-- **Respuesta selectiva:** la respuesta expone únicamente los campos efectivamente modificados por cada carta en `p_changes`, para reflejar con precisión el efecto de la operación.
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

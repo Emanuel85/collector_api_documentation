@@ -1,0 +1,53 @@
+---
+title: "Respuestas y errores"
+description: "Interpretá los envoltorios reales del backend y diferenciá validaciones, autorización, errores de dominio y resultados parciales."
+---
+
+El cliente de KiVo debe interpretar la respuesta completa de cada operación. Un HTTP de éxito del lote no garantiza éxito de todos sus elementos, y aceptar un correo para envío no acredita que llegó al buzón.
+
+## Respuestas de éxito
+
+Muchas operaciones devuelven `status`, `data` y `message`, pero hay diferencias que deben conservarse:
+
+- Perfil y colección actualizados pueden utilizar `update_fields`.
+- Release y soporte no siempre agregan message.
+- La URL de subida devuelve directamente key y uploadUrl.
+- Algunas lecturas por ID conservan un arreglo; no convertirlo en objeto por el nombre del endpoint.
+- Las operaciones con reintento reconocido pueden devolver 200 en lugar del 201 de creación.
+
+Cada página indica el envoltorio observado. No crear un normalizador que descarte estas diferencias sin revisar a los consumidores.
+
+## Errores traducidos por el backend
+
+Una forma frecuente es:
+
+```json
+{
+  "status": "error",
+  "code": "NO_DATA_FOUND",
+  "message": "Resource not found"
+}
+```
+
+El ejemplo muestra el formato, no un mensaje universal. Los errores de DTO, parsers y guards de NestJS también pueden usar statusCode, message y error, con message como texto o arreglo. No todos pasan por la misma fábrica.
+
+La implementación revisada conserva algunos códigos históricos: una validación de datos de una operación puede llegar como `NO_FIELDS_TO_UPDATE`, aunque no sea una edición. Release, soporte y determinadas operaciones aplican traducciones específicas a `INVALID_DATA`. Un conflicto de unicidad genérico utiliza `REGISTER_ALREADY_EXISTS`; no asumir el antiguo `DUPLICATE_VALUE` de algunas páginas anteriores.
+
+## Cómo reaccionar
+
+| HTTP | Acción de integración |
+| --- | --- |
+| 400 | Mostrar el motivo admitido por el contrato y corregir datos o parámetros. |
+| 401 | Atender el flujo de sesión o credencial correspondiente. No interpretar todos los 401 como error de perfil. |
+| 403 | El actor no tiene permiso para esa operación. |
+| 404 | El recurso solicitado o una referencia necesaria no fue encontrado. |
+| 409 | Hay un conflicto de estado, identidad, repetición o configuración. |
+| 410 | Por ejemplo, el enlace de confirmación de cuenta venció. |
+| 429 | Se alcanzó un límite de envíos; no reintentar en bucle. |
+| 500 / 503 | Informar el inconveniente técnico y permitir el reintento apropiado. No mostrar SQL ni detalles de proveedores. |
+
+Las páginas enumeran errores respaldados por las fuentes disponibles; una firma o validación ausente se señala como diferencia pendiente en [fuentes](/guides/sources). No se ejecutaron solicitudes que alteren datos para comprobarlos.
+
+## Resultados parciales y correos
+
+La descongelación de colecciones puede contener rechazos individuales. En soporte, el ticket puede estar guardado aunque su notificación quede UNKNOWN o pendiente de reintento. Conservá el identificador del recurso para evitar duplicar una acción ya registrada.

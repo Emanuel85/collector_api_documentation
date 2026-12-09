@@ -1,109 +1,40 @@
 ---
-title: "FindAll"
-sidebarTitle: "FindAll"
-description: "Retorna todos los estados del ciclo de vida de un collector."
+title: "Listar estados de colección"
+description: "Lista el catálogo de estados."
 ---
 
-## Endpoint
+En KiVo, esta operación lista el catálogo de estados.
 
 ```http
 GET /collector-status
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve **todos los estados** que puede atravesar un collector durante su ciclo de vida.
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
-<Info>
-  Los estados actuales son `DRAFT`, `PUBLISHED`, `ARCHIVED` y `DISABLED`. Las transiciones entre estados se gestionan desde los endpoints [Publish](/api-reference/collector-status/publish), [Archive](/api-reference/collector-status/archive), [Restore](/api-reference/collector-status/restore), [Disable](/api-reference/collector-status/disable) y [Enable](/api-reference/collector-status/enable).
-</Info>
+No recibe body.
 
-## Responsabilidades y alcance
+## Respuesta
 
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve el listado completo de estados con su descripción.
-  </Card>
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, name VARCHAR(40), description VARCHAR(255) `.
 
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. No expone las transiciones permitidas ni los collectors asociados a cada estado.
-  </Card>
-</CardGroup>
+## Errores y tratamiento
 
-**Puede modificar:** sin modificaciones (solo lectura).
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-**Restricciones:** sin restricciones de acceso.
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-## Respuestas
+## Referencia técnica breve
 
-<ResponseField name="200 Success" type="OK">
-  Retorna el listado de estados correctamente.
-</ResponseField>
+- `fn_findall_collector_status`
+  - Recibe: sin parámetros.
+  - Devuelve: `TABLE( id INT, name VARCHAR(40), description VARCHAR(255) )`.
 
-### Estructura de la respuesta
+## Fuentes de contraste
 
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
+`collector_app/src/collector_status/collector_status.controller.ts` · `collector_app/src/collector_status/collector_status.service.ts`.
 
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
-
-<ResponseField name="data" type="array">
-  Arreglo de estados del ciclo de vida.
-
-  <Expandable title="Propiedades del estado">
-    <ResponseField name="id" type="number">
-      Identificador único del estado.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del estado (`DRAFT`, `PUBLISHED`, `ARCHIVED` o `DISABLED`).
-    </ResponseField>
-
-    <ResponseField name="description" type="string">
-      Descripción del estado.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "status": "success",
-  "data": [
-    {
-      "id": 1,
-      "name": "DRAFT",
-      "description": "Collector en construcción que todavía no se encuentra publicado."
-    },
-    {
-      "id": 2,
-      "name": "PUBLISHED",
-      "description": "Collector publicado y disponible según sus reglas de acceso y visibilidad."
-    },
-    {
-      "id": 3,
-      "name": "ARCHIVED",
-      "description": "Collector archivado que conserva su información y progreso histórico, pero ya no se encuentra operativo."
-    },
-    {
-      "id": 4,
-      "name": "DISABLED",
-      "description": "Collector deshabilitado temporal o administrativamente sin eliminar su información asociada."
-    }
-  ],
-  "message": "Collector statuses retrieved successfully."
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Catálogo cerrado:** el listado devuelve los estados actualmente soportados por el sistema. Los estados no se crean ni eliminan a través de la API.
-- **Alcance de datos:** la respuesta expone únicamente `id`, `name` y `description`. Las transiciones entre estados se gestionan desde los endpoints específicos ([Publish](/api-reference/collector-status/publish), [Archive](/api-reference/collector-status/archive), [Restore](/api-reference/collector-status/restore), [Disable](/api-reference/collector-status/disable), [Enable](/api-reference/collector-status/enable)).
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

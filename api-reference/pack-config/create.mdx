@@ -1,0 +1,168 @@
+---
+title: "Crear configuración de sobres"
+description: "Crea la configuración de slots y probabilidades por tipo y cantidad de Cards."
+---
+
+En KiVo, esta operación crea la configuración de slots y probabilidades por tipo y cantidad de Cards.
+
+```http
+POST /pack/slot-config
+```
+
+## Acceso
+
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `collectorType` | `'INSTITUTIONAL' o 'COMMUNITY' o 'COMPETITIVE'` | Sí | Valores admitidos ['INSTITUTIONAL', 'COMMUNITY', 'COMPETITIVE'] |
+| `cardsQuantity` | `number` | Sí | Cantidad de Cards de esa definición de sobre. Entero; Mínimo 10; Máximo 16 |
+| `slots` | `object[]` | Sí | Arreglo; Mínimo de elementos 1 |
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `slots[].slotOrder` | `number` | Sí | Posición dentro del sobre. Entero; Mínimo 1 |
+| `slots[].rarities` | `object[]` | Sí | Arreglo; Mínimo de elementos 1 |
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `slots[].rarities[].rarity` | `'COMMON' o 'UNCOMMON' o 'RARE' o 'EPIC' o 'LEGENDARY'` | Sí | Valores admitidos ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY'] |
+| `slots[].rarities[].dropRate` | `number` | Sí | Probabilidad porcentual de la rareza en ese slot. Número &#123; maxDecimalPlaces: 2 &#125;; Mínimo 0.01; Máximo 100 |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "collectorType": "INSTITUTIONAL",
+  "cardsQuantity": 10,
+  "slots": [
+    {
+      "slotOrder": 1,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 2,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 3,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 4,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 5,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 6,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 7,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 8,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 9,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 10,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Respuesta
+
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `collectorType`, `cardsQuantity`, `slots`, `slotOrder`, `rarities`, `rarity`, `dropRate`. La forma anidada corresponde al resultado del recurso.
+
+## Condiciones para integrar
+
+- cardsQuantity admite enteros entre 10 y 16; debe haber exactamente esa cantidad de slots.
+- slotOrder no se repite y queda entre 1 y cardsQuantity. Cada slot incluye al menos una rareza admitida por el tipo de colección.
+- No repetir la misma rareza dentro de un slot. Cada probabilidad debe ser positiva y la suma por slot debe ser 100.
+- El ejemplo utiliza diez slots con probabilidad COMMON al 100 por ciento. Ajustar las rarezas a la configuración real del tipo.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | REGISTER_ALREADY_EXISTS | Resource already exists |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_create_pack_slot_config`
+  - Recibe: `p_config JSONB`.
+  - Devuelve: `OUT p_configuration JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts` · `collector_app/src/pack/dto/configs.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

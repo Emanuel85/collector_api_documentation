@@ -1,76 +1,49 @@
 ---
-title: "FindOne"
-sidebarTitle: "FindOne"
-description: "Retorna un tipo de collector específico por su ID."
+title: "Consultar tipos de colección"
+description: "Consulta un tipo de collector."
 ---
 
-## Endpoint
+En KiVo, esta operación consulta un tipo de collector.
 
 ```http
 GET /collector-type/:id
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve **un tipo de collector específico** identificado por su `id`.
-
-<Info>
-  La respuesta reutiliza la misma forma que [FindAll](/api-reference/collector-types/find-all), pero acotada al tipo solicitado.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve un tipo de collector puntual.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. No expone las rarezas asociadas al tipo; para eso se usa [Find Rarities](/api-reference/collector-types/find-rarities).
-  </Card>
-</CardGroup>
-
-**Puede modificar:** sin modificaciones (solo lectura).
-
-**Restricciones:** sin restricciones de acceso.
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="id" type="number" required>
-  Identificador único del tipo de collector a consultar.
-</ParamField>
+| Parámetro | Descripción |
+| --- | --- |
+| `id` | Identificador del recurso indicado en la ruta. |
 
-## Respuestas
+No recibe body.
 
-<ResponseField name="200 Success" type="OK">
-  Retorna el tipo de collector solicitado.
-</ResponseField>
+## Respuesta
 
-### Estructura de la respuesta
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, name VARCHAR(40), description VARCHAR(255) `.
 
-La estructura del arreglo `data` es la misma que en [FindAll](/api-reference/collector-types/find-all#estructura-de-la-respuesta), acotada a un único elemento correspondiente al tipo consultado.
+## Errores y tratamiento
 
-### Ejemplo de respuesta
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-```json 200 OK
-{
-  "status": "success",
-  "data": [
-    {
-      "id": 2,
-      "name": "COMMUNITY",
-      "description": "Collector estándar creado por usuarios o creadores para compartir y coleccionar dentro de la comunidad."
-    }
-  ],
-  "message": "Collector type found successfully."
-}
-```
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-## Consideraciones del servicio
+## Referencia técnica breve
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
+- `fn_findone_collector_type`
+  - Recibe: `p_id_collector_type INT`.
+  - Devuelve: `TABLE( id INT, name VARCHAR(40), description VARCHAR(255) )`.
 
-- **Estructura consistente con `FindAll`:** la respuesta mantiene la misma forma (arreglo con el tipo), aunque contenga un único elemento, para facilitar el consumo compartido.
-- **Alcance de datos:** la respuesta expone únicamente `id`, `name` y `description`. Las rarezas se consultan vía [Find Rarities](/api-reference/collector-types/find-rarities).
+## Fuentes de contraste
+
+`collector_app/src/collector_type/collector_type.controller.ts` · `collector_app/src/collector_type/collector_type.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

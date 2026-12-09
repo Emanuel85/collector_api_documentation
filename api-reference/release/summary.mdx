@@ -1,0 +1,46 @@
+---
+title: "Consultar resumen administrativo"
+description: "Consulta el resumen administrativo de versiones, ambiente y canales mediante fn_get_release_summary."
+---
+
+En KiVo, esta operación consulta el resumen administrativo de versiones, ambiente y canales mediante fn_get_release_summary.
+
+```http
+GET /release/summary
+```
+
+## Acceso
+
+Sesión KiVo vigente y permiso SuperAdmin. Ver [autenticación y permisos](/guides/authentication).
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** `status` y `data` con `environment`, `backend`, `database`, `channels`, `recentActivity` y `trackings`. La versión del backend en ejecución puede diferir del último despliegue registrado.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 403 | RELEASE_ACCESS_DENIED | Superadmin permission is required |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_get_release_summary`
+  - Recibe: `p_actor_player_id INTEGER`, `p_session_id INTEGER`, `p_backend_version VARCHAR`, `p_environment VARCHAR`.
+  - Devuelve: `JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

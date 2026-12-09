@@ -1,160 +1,55 @@
 ---
-title: "Restore"
-sidebarTitle: "Restore"
-description: "Restaura un collector archivado revalidando los requisitos de publicación."
+title: "Restaurar colección colecciones"
+description: "Restaura un collector archivado según las validaciones SQL."
 ---
 
-## Endpoint
+En KiVo, esta operación restaura un collector archivado según las validaciones SQL.
 
 ```http
 POST /collector/:collectorId/restore
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **restaurar** un collector previamente archivado, transicionándolo de `ARCHIVED` a `PUBLISHED`. Antes de aplicar el cambio, el servicio vuelve a validar que el collector cumpla con los requisitos necesarios para estar publicado.
-
-<Info>
-  La transición permitida es `ARCHIVED → PUBLISHED`. Al restaurarse, se reejecutan las mismas validaciones que [Publish](/api-reference/collector-status/publish), por lo que sus errores también aplican aquí.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Revalida los requisitos de publicación del collector y, si se cumplen, actualiza su estado a `PUBLISHED`.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No permite restaurar collectors que no estén en `ARCHIVED`. No modifica configuración, categorías, rarezas ni cartas.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** el `status` del collector referenciado.
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="collectorId" type="number" required>
-  Identificador único del collector a restaurar.
-</ParamField>
-
-## Cuerpo de la solicitud
-
-Este endpoint no acepta body.
-
-## Respuestas
-
-<ResponseField name="200 Success" type="OK">
-  El collector fue restaurado correctamente al estado `PUBLISHED`.
-</ResponseField>
-
-### Estructura de la respuesta
-
-<ResponseField name="collector" type="object">
-  Datos básicos del collector restaurado.
-
-  <Expandable title="Propiedades del collector">
-    <ResponseField name="id" type="number">
-      Identificador del collector.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del collector.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-<ResponseField name="status" type="object">
-  Estado final del collector tras la transición.
-
-  <Expandable title="Propiedades del estado">
-    <ResponseField name="id" type="number">
-      Identificador del estado.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del estado. Valor esperado: `PUBLISHED`.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "collector": { "id": 20, "name": "Pokemon" },
-  "status": { "id": 2, "name": "PUBLISHED" }
-}
-```
-
-## Errores
-
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Validaciones del servicio
-
-Origen: PostgreSQL, `ERRCODE 22023`.
-
-<Warning>
-  **`INVALID_DATA`** — El collector no puede restaurarse en su estado actual o no cumple con los requisitos para volver a `PUBLISHED`.
-</Warning>
-
-Validaciones específicas de restauración:
-
-| `message` | Motivo |
+| Parámetro | Descripción |
 | --- | --- |
-| `Collector id is required` | Falta el parámetro `collectorId` en la ruta. |
-| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
-| `Only archived collectors can be restored` | El collector no está en `ARCHIVED`. |
+| `collectorId` | Identificador de la colección. |
 
-Además, el servicio reejecuta las validaciones de publicación. Todos los mensajes `INVALID_DATA` documentados en [Publish](/api-reference/collector-status/publish#validaciones-del-servicio) también aplican a este endpoint (por ejemplo, requisitos de categorías, rarezas, cartas y `endDate`).
+No necesita body para esta operación.
 
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "Only archived collectors can be restored"
-}
-```
+## Respuesta
 
-### Recursos inexistentes
+**HTTP 201.** El service construye status y message de éxito, pero intenta leer p_publish mientras el archivo del procedimiento declara p_restore. Por esa diferencia no se puede prometer un objeto data en la respuesta actual.
 
-Origen: PostgreSQL, `ERRCODE P0002`.
+## Condiciones para integrar
 
-<Warning>
-  **`NO_DATA_FOUND`** — El collector referenciado no existe o falta la configuración del estado `PUBLISHED`.
-</Warning>
+- Incompatibilidad detectada entre la salida declarada y la lectura del service. Debe revisarla backend; no se corrigió código durante esta tarea.
 
-| `message` | Motivo |
-| --- | --- |
-| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
-| `PUBLISHED collector status configuration not found` | No se encontró la configuración del estado `PUBLISHED` en el sistema. |
+## Errores y tratamiento
 
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Collector not found"
-}
-```
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-## Consideraciones del servicio
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
+## Referencia técnica breve
 
-- **Transición única desde `ARCHIVED`:** solo los collectors en `ARCHIVED` pueden ser restaurados. Otros estados devuelven `Only archived collectors can be restored`.
-- **Revalidación de publicación:** al restaurarse, el collector debe volver a satisfacer todos los requisitos de [Publish](/api-reference/collector-status/publish). Si alguna condición cambió mientras estaba archivado, el servicio rechaza la operación.
-- **No usar para `DISABLED`:** para reactivar collectors deshabilitados administrativamente se usa [Enable](/api-reference/collector-status/enable).
-- **Sin body:** el endpoint no recibe payload.
+- `sp_restore_collector`
+  - Recibe: `p_id_collector INT`.
+  - Devuelve: `OUT p_restore JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

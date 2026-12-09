@@ -1,0 +1,85 @@
+---
+title: "Registrar seguimiento de build"
+description: "Registra manualmente una build para seguimiento; no consulta Google ni configura su actualización."
+---
+
+En KiVo, esta operación registra manualmente una build para seguimiento; no consulta Google ni configura su actualización.
+
+```http
+POST /release/builds
+```
+
+## Acceso
+
+Sesión KiVo vigente y permiso SuperAdmin. Ver [autenticación y permisos](/guides/authentication).
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `channelCode` | `string` | Sí | Código del canal de KiVo. Texto |
+| `version` | `string` | Sí | Versión de la app. Texto |
+| `build` | `number` | Sí | Número entero de build Android. Entero; Mínimo 1; Máximo 2147483647 |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "channelCode": "BETA_CLOSED",
+  "version": "1.0.1",
+  "build": 21
+}
+```
+
+## Respuesta
+
+**HTTP 201 al crear; 200 si ya estaba registrado.** `status` y `data`: `trackingId`, `channelCode`, `version`, `build`, `status` y `alreadyRegistered`.
+
+Ejemplo de forma de respuesta con valores ficticios:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "trackingId": 1,
+    "channelCode": "BETA_CLOSED",
+    "version": "1.0.1",
+    "build": 21,
+    "status": "TRACKING",
+    "alreadyRegistered": false
+  }
+}
+```
+
+## Condiciones para integrar
+
+- Registrar el seguimiento no ofrece una actualización a los jugadores.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 409 | REGISTER_ALREADY_EXISTS | Resource already exists |
+| 403 | RELEASE_ACCESS_DENIED | Superadmin permission is required |
+| 409 | RELEASE_BUILD_VERSION_CONFLICT | This build is already registered with a different version |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_register_release_build`
+  - Recibe: `p_actor_player_id INTEGER`, `p_session_id INTEGER`, `p_channel_code VARCHAR`, `p_version VARCHAR`, `p_build INTEGER`.
+  - Devuelve: `OUT p_result JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts` · `collector_app/src/release/dto/release.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

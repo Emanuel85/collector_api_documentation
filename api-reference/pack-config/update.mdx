@@ -1,0 +1,163 @@
+---
+title: "Actualizar configuración de sobre"
+description: "Actualiza esa configuración mediante sp_update_pack_slot_config."
+---
+
+En KiVo, esta operación actualiza esa configuración mediante sp_update_pack_slot_config.
+
+```http
+PATCH /pack/:collectorTypeId/slot-config/:cardsQuantity
+```
+
+## Acceso
+
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `collectorTypeId` | Identificador del recurso indicado en la ruta. |
+| `cardsQuantity` | Cantidad de Cards de esa definición de sobre. |
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `slots` | `object[]` | Sí | Arreglo; Mínimo de elementos 1 |
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `slots[].slotOrder` | `number` | Sí | Posición dentro del sobre. Entero; Mínimo 1 |
+| `slots[].rarities` | `object[]` | Sí | Arreglo; Mínimo de elementos 1 |
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `slots[].rarities[].rarity` | `'COMMON' o 'UNCOMMON' o 'RARE' o 'EPIC' o 'LEGENDARY'` | Sí | Valores admitidos ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY'] |
+| `slots[].rarities[].dropRate` | `number` | Sí | Probabilidad porcentual de la rareza en ese slot. Número &#123; maxDecimalPlaces: 2 &#125;; Mínimo 0.01; Máximo 100 |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "slots": [
+    {
+      "slotOrder": 1,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 2,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 3,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 4,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 5,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 6,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 7,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 8,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 9,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    },
+    {
+      "slotOrder": 10,
+      "rarities": [
+        {
+          "rarity": "COMMON",
+          "dropRate": 100
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Respuesta
+
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. El service construye el resultado del recurso. La definición SQL completa de esta llamada no está disponible; no se fija aquí un esquema de datos no verificado.
+
+## Condiciones para integrar
+
+- El ejemplo de body está construido para una ruta cuyo cardsQuantity sea 10. Ajustar la cantidad de slots al valor elegido.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_update_pack_slot_config`: llamada observada en el backend; firma completa no disponible en las fuentes SQL locales.
+
+## Fuentes de contraste
+
+`collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts` · `collector_app/src/pack/dto/updateConfig.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -1,0 +1,55 @@
+---
+title: "Consultar sobres por definición"
+description: "Consulta los sobres del titular asociados a esa definición de Pack mediante fn_findone_player_pack."
+---
+
+En KiVo, esta operación consulta los sobres del titular asociados a esa definición de Pack mediante fn_findone_player_pack.
+
+```http
+GET /player-pack/:packId
+```
+
+## Acceso
+
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `packId` | Identificador del recurso indicado en la ruta. |
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** `status`, `message` y `data` con `id`, `collectorId`, `name`, `description`, `imageUrl`, `tearStripImageUrl`, `cardsQuantity`, `quantity` y `configurations`. Cada configuración agrupa `quantity`, `playerPackIds` y `configSnapshot`.
+
+## Condiciones para integrar
+
+- `packId` identifica la definición del Pack. Para abrir una unidad utilizar uno de los `playerPackIds`.
+- Puede devolver quantity 0 y configurations vacío si el titular tuvo ese modelo y ya abrió sus unidades.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_findone_player_pack`
+  - Recibe: `p_player_id INT`, `p_pack_id INT`.
+  - Devuelve: `JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/player_pack/player_pack.controller.ts` · `collector_app/src/player_pack/player_pack.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

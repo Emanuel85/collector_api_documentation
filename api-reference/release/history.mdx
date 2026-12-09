@@ -1,0 +1,55 @@
+---
+title: "Consultar historial de versiones"
+description: "Consulta el historial paginado de componentes mediante fn_get_release_versions_history."
+---
+
+En KiVo, esta operación consulta el historial paginado de componentes mediante fn_get_release_versions_history.
+
+```http
+GET /release/versions/history
+```
+
+## Acceso
+
+Sesión KiVo vigente y permiso SuperAdmin. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de consulta
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `component` | `string` | No | Filtro de componente del historial. Texto |
+| `page` | `number` | No | Número de página; empieza en 1. Entero; Mínimo 1; Máximo 2147483647 Valor inicial: `1` |
+| `limit` | `number` | No | Cantidad de resultados de la página. Entero; Mínimo 1; Máximo 100 Valor inicial: `20` |
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** `status` y `data` con `page`, `limit`, `total` e `items`. Cada ítem identifica component, recordId, version, recordedAt y details propios del componente.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 403 | RELEASE_ACCESS_DENIED | Superadmin permission is required |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_get_release_versions_history`
+  - Recibe: `p_actor_player_id INTEGER`, `p_session_id INTEGER`, `p_component VARCHAR`, `p_page INTEGER`, `p_limit INTEGER`.
+  - Devuelve: `JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

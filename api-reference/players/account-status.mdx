@@ -1,0 +1,54 @@
+---
+title: "Consultar estado de cuenta"
+description: "Consulta como administrador únicamente playerId y accountStatus del objetivo, incluso si está deshabilitado o eliminado."
+---
+
+En KiVo, esta operación consulta como administrador únicamente playerId y accountStatus del objetivo, incluso si está deshabilitado o eliminado.
+
+```http
+GET /player/:playerId/account-status
+```
+
+## Acceso
+
+Sesión KiVo vigente y permiso SuperAdmin. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `playerId` | Identificador del recurso indicado en la ruta. |
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** `status`, `message` y `data` con `playerId` y `accountStatus`.
+
+## Condiciones para integrar
+
+- Permite al SuperAdmin consultar el estado del registro objetivo; no convierte su sesión en una sesión del titular.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_getplayer_by_id`
+  - Recibe: `p_id INTEGER`.
+  - Devuelve: `JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/player/player.controller.ts` · `collector_app/src/player/player.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

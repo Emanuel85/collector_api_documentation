@@ -1,222 +1,49 @@
 ---
-title: "FindAll"
-sidebarTitle: "FindAll"
-description: "Retorna todos los atributos de todas las cards de un collector, agrupados por card."
+title: "Listar atributos"
+description: "Consulta atributos de las Cards de un collector mediante fn_findallattributes."
 ---
 
-## Endpoint
+En KiVo, esta operación consulta atributos de las Cards de un collector mediante fn_findallattributes.
 
 ```http
 GET /attributes/collector/:collectorId
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve **todos los atributos de todas las cards** pertenecientes a un collector, agrupados por card. Se incluyen las cards existentes aunque no tengan atributos cargados.
-
-<Info>
-  La respuesta expone la identidad mínima del `collector` y un arreglo `cards`. Cada card contiene su propio arreglo `attributes`, que puede estar vacío.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y agrupa los atributos de todas las cards del collector referenciado.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. No expone datos del template ni de las rarezas del collector.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** sin modificaciones (solo lectura).
-
-**Restricciones:** sin restricciones de acceso.
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="collectorId" type="number" required>
-  Identificador único del collector cuyos atributos se quieren consultar.
-</ParamField>
-
-## Respuestas
-
-<ResponseField name="200 Success" type="OK">
-  Retorna el detalle del collector y sus cards con atributos.
-</ResponseField>
-
-### Estructura de la respuesta
-
-<ResponseField name="collector" type="object">
-  Datos mínimos del collector.
-
-  <Expandable title="Propiedades del collector">
-    <ResponseField name="id" type="number">
-      Identificador del collector.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del collector.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-<ResponseField name="cards" type="array">
-  Arreglo de cards del collector.
-
-  <Expandable title="Propiedades de la card">
-    <ResponseField name="codeCard" type="number">
-      Identificador de la card.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre de la card.
-    </ResponseField>
-
-    <ResponseField name="attributes" type="array">
-      Atributos asociados a la card. Puede estar vacío.
-
-      <Expandable title="Propiedades del atributo">
-        <ResponseField name="id" type="number">
-          Identificador del atributo.
-        </ResponseField>
-
-        <ResponseField name="label" type="string | null">
-          Etiqueta visible.
-        </ResponseField>
-
-        <ResponseField name="value" type="string">
-          Valor del atributo (siempre string, tipado por `dataType`).
-        </ResponseField>
-
-        <ResponseField name="cardId" type="number">
-          Identificador de la card a la que pertenece.
-        </ResponseField>
-
-        <ResponseField name="dataType" type="string">
-          Tipo de dato (`TEXT`, `INTEGER`, `DECIMAL` o `BOOLEAN`).
-        </ResponseField>
-
-        <ResponseField name="imageUrl" type="string | null">
-          URL de imagen asociada.
-        </ResponseField>
-
-        <ResponseField name="templateId" type="number">
-          Template usado por la card.
-        </ResponseField>
-
-        <ResponseField name="templateSlotId" type="number">
-          Slot del template en el que está asignado el atributo.
-        </ResponseField>
-      </Expandable>
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "collector": {
-    "id": 20,
-    "name": "Pokemon"
-  },
-  "cards": [
-    {
-      "codeCard": 1,
-      "name": "Pikachu",
-      "attributes": [
-        {
-          "id": 10,
-          "label": "DEF",
-          "value": "50",
-          "cardId": 1,
-          "dataType": "INTEGER",
-          "imageUrl": null,
-          "templateId": 3,
-          "templateSlotId": 2
-        },
-        {
-          "id": 11,
-          "label": null,
-          "value": "5.5",
-          "cardId": 1,
-          "dataType": "DECIMAL",
-          "imageUrl": "https://.../mana.png",
-          "templateId": 3,
-          "templateSlotId": 3
-        }
-      ]
-    },
-    {
-      "codeCard": 2,
-      "name": "Charizard",
-      "attributes": []
-    }
-  ]
-}
-```
-
-## Errores
-
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Validaciones del servicio
-
-Origen: PostgreSQL, `ERRCODE 22023`.
-
-<Warning>
-  **`INVALID_DATA`** — El `collectorId` recibido no cumple con las reglas de validación.
-</Warning>
-
-| `message` | Motivo |
+| Parámetro | Descripción |
 | --- | --- |
-| `Collector id is required` | Falta el parámetro `collectorId` en la ruta. |
+| `collectorId` | Identificador de la colección. |
 
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "Collector id is required"
-}
-```
+No recibe body.
 
-### Recurso inexistente
+## Respuesta
 
-Origen: PostgreSQL, `ERRCODE P0002`.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` collector JSONB, cards JSONB `.
 
-<Warning>
-  **`NO_DATA_FOUND`** — El collector referenciado no existe.
-</Warning>
+## Errores y tratamiento
 
-| `message` | Motivo |
-| --- | --- |
-| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Collector not found"
-}
-```
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-## Consideraciones del servicio
+## Referencia técnica breve
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
+- `fn_findallattributes`
+  - Recibe: `p_id_collector INT`.
+  - Devuelve: `TABLE( collector JSONB, cards JSONB )`.
 
-- **Agrupación por card:** los atributos se agrupan bajo su card correspondiente. Las cards sin atributos se devuelven con `attributes: []`.
-- **Cobertura completa del collector:** el listado incluye todas las cards del collector, incluidas las inactivas o sin atributos cargados.
-- **Formato del `value`:** el valor viaja siempre como string; el consumidor debe interpretar según `dataType`.
-- **Contrato compartido con [FindOne](/api-reference/attributes/find-one):** el mismo `cards` array se mantiene aunque contenga una sola card, para conservar consistencia.
+## Fuentes de contraste
+
+`collector_app/src/attributes/attributes.controller.ts` · `collector_app/src/attributes/attributes.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

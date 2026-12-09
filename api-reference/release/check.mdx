@@ -1,0 +1,93 @@
+---
+title: "Comprobar actualización de la app"
+description: "Evalúa la actualización para una instalación antes del login."
+---
+
+En KiVo, esta operación evalúa la actualización para una instalación antes del login.
+
+```http
+GET /release/check
+```
+
+## Acceso
+
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de consulta
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `platform` | `string` | Sí | Plataforma del cliente. Respetar las mayúsculas admitidas por esta operación. Texto |
+| `installedVersion` | `string` | Sí | Versión de la instalación que consulta. Texto |
+| `installedBuild` | `number` | Sí | Build instalada; no confundir con la versión semántica. Entero; Mínimo 1; Máximo 2147483647 |
+| `channelCode` | `string` | No | Código del canal de KiVo. Texto |
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** `status` y `data` con `app`, `backend` y `database`. `app` incluye channelCode, platform, installedVersion, installedBuild, latestVersion, latestBuild, minimumRequiredBuild, updateAvailable, updatePolicy, updateMethod, requiredAt, description y storeUrl. `backend.version` y `database.version` identifican los otros componentes.
+
+Ejemplo de forma de respuesta con valores ficticios:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "app": {
+      "channelCode": "BETA_CLOSED",
+      "platform": "android",
+      "installedVersion": "1.0.0",
+      "installedBuild": 19,
+      "latestVersion": "1.0.2",
+      "latestBuild": 21,
+      "minimumRequiredBuild": 20,
+      "updateAvailable": true,
+      "updatePolicy": "REQUIRED",
+      "updateMethod": "IMMEDIATE",
+      "requiredAt": null,
+      "description": "Actualización disponible",
+      "storeUrl": "https://play.google.com/store/apps/details?id=app.kivo.collect"
+    },
+    "backend": {
+      "version": "1.0.1"
+    },
+    "database": {
+      "version": "1.0.0"
+    }
+  }
+}
+```
+
+## Condiciones para integrar
+
+- La consulta ocurre antes del login y al recuperar el foco de la app.
+- `NONE` permite continuar; `OPTIONAL` permite posponer; `REQUIRED` exige actualizar.
+- La última build ofrecida puede superar la mínima obligatoria. Publicar otra build no reinicia los plazos anteriores.
+- `requiredAt` representa un instante: mostrarlo según la zona horaria del usuario.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 503 | RELEASE_DEFAULT_CHANNEL_UNAVAILABLE | Default release channel is unavailable |
+| 503 | RELEASE_CONFIGURATION_UNAVAILABLE | Release configuration is unavailable |
+| 503 | DATABASE_RELEASE_UNAVAILABLE | Database release version is unavailable |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_get_release_check`
+  - Recibe: `p_platform VARCHAR`, `p_installed_version VARCHAR`, `p_installed_build INTEGER`, `p_channel_code VARCHAR`.
+  - Devuelve: `JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

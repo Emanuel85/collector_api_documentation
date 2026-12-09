@@ -1,0 +1,76 @@
+---
+title: "Registrar build desde el pipeline"
+description: "Registra una build y la política enviada por el pipeline. AUTOMATIZACION: AppReleaseGuard."
+---
+
+En KiVo, esta operación registra una build y la política enviada por el pipeline. AUTOMATIZACION: AppReleaseGuard.
+
+```http
+POST /internal/release/app-builds
+```
+
+## Acceso
+
+Credencial técnica específica de esta integración. No utilizar el JWT de un jugador ni exponer la credencial en el navegador. Ver [autenticación y permisos](/guides/authentication).
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `channelCode` | `string` | Sí | Código del canal de KiVo. Texto |
+| `version` | `string` | Sí | Versión de la app. Texto |
+| `build` | `number` | Sí | Número entero de build Android. Entero; Mínimo 1; Máximo 2147483647 |
+| `updatePolicy` | `string` | Sí | OPTIONAL o REQUIRED. Texto |
+| `updateMethod` | `string` | Sí | FLEXIBLE o IMMEDIATE según la política. Texto |
+| `description` | `string o null` | No | Descripción del recurso o de la actualización. Texto |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "channelCode": "BETA_CLOSED",
+  "version": "1.0.1",
+  "build": 21,
+  "updatePolicy": "OPTIONAL",
+  "updateMethod": "FLEXIBLE"
+}
+```
+
+## Respuesta
+
+**HTTP 201 al crear; 200 si ya estaba registrado.** `status` y `data` con trackingId, channelCode, version, build, status, alreadyRegistered, configurationId, configurationStatus, updatePolicy, updateMethod y description.
+
+## Condiciones para integrar
+
+- El ambiente lo obtiene el backend; no se envía en el body. No admite requiredAt.
+- La implementación actual permite confirmación al registrar en STAGING; LOCAL y PRODUCTION conservan la comprobación posterior.
+- La política automática puede quedar PENDING hasta confirmar disponibilidad. No confundir ese estado con el status del seguimiento.
+- Es una evolución observada del flujo manual original; esta documentación no altera su lógica.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 / 503 | Credencial técnica / disponibilidad | La credencial específica falta o no es válida, o la integración no está configurada. |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 409 | REGISTER_ALREADY_EXISTS | Resource already exists |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | RELEASE_AUTOMATION_POLICY_CONFLICT | This build was already registered with a different policy |
+| 409 | RELEASE_AUTOMATION_REGISTRATION_CLOSED | Automatic policy registration is closed for this build |
+| 409 | RELEASE_BUILD_VERSION_CONFLICT | This build is already registered with a different version |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_register_release_app_build`
+  - Recibe: `p_channel_code VARCHAR`, `p_version VARCHAR`, `p_build INTEGER`, `p_update_policy VARCHAR`, `p_update_method VARCHAR`, `p_description VARCHAR`, `p_environment VARCHAR`.
+  - Devuelve: `OUT p_result JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/release/release-worker.controller.ts` · `collector_app/src/release/release.service.ts` · `collector_app/src/release/dto/release.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

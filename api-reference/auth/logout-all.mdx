@@ -1,0 +1,44 @@
+---
+title: "Cerrar todas las sesiones"
+description: "Revoca las sesiones del titular, incluida la actual."
+---
+
+En KiVo, esta operación revoca las sesiones del titular, incluida la actual.
+
+```http
+POST /auth/logout-all
+```
+
+## Acceso
+
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
+
+No necesita body para esta operación.
+
+## Respuesta
+
+**HTTP 201.** `status`, `message` y `data.revokedSessions`.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 401 | Identidad o credencial inválida | Google, onboarding o renovación rechazados según el flujo. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_revoke_all_player_sessions`
+  - Recibe: `p_fk_player INT`.
+  - Devuelve: `OUT p_revoked_sessions INT`.
+
+## Fuentes de contraste
+
+`collector_app/src/auth/auth.controller.ts` · `collector_app/src/auth/auth.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

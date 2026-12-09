@@ -1,168 +1,58 @@
 ---
-title: "Create"
-sidebarTitle: "Create"
-description: "Crea la configuración operativa específica de un collector."
+title: "Crear configuración de colección"
+description: "Crea la configuración de cupo y fechas del collector."
 ---
 
-## Endpoint
+En KiVo, esta operación crea la configuración de cupo y fechas del collector.
 
 ```http
-POST /collector/:collectorId/config
+POST /collector-config/:collectorId/config
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **crear la configuración operativa** de un collector: `maxPlayers`, `startDate` y `endDate`. La configuración queda asociada al collector referenciado en la ruta.
-
-<Info>
-  La configuración es opcional a nivel de negocio, pero es un requisito para publicar el collector con [Publish](/api-reference/collector-status/publish).
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Valida los campos recibidos y crea la configuración operativa asociada al collector.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica configuración existente. No modifica rarezas, categorías ni cartas del collector.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** crea el registro de configuración asociado al collector referenciado.
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="collectorId" type="number" required>
-  Identificador único del collector al que se le crea la configuración.
-</ParamField>
+| Parámetro | Descripción |
+| --- | --- |
+| `collectorId` | Identificador de la colección. |
 
 ## Cuerpo de la solicitud
 
-<ParamField body="maxPlayers" type="number | null">
-  Cantidad máxima de jugadores. Debe ser mayor a cero, o `null` para representar jugadores ilimitados.
-</ParamField>
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `maxPlayers` | `number o null` | No | Entero; Mínimo 1 |
+| `startDate` | `string o null` | No | IsDateString |
+| `endDate` | `string o null` | No | IsDateString |
 
-<ParamField body="startDate" type="string (ISO 8601)">
-  Fecha y hora de inicio del collector.
-</ParamField>
+## Respuesta
 
-<ParamField body="endDate" type="string (ISO 8601)">
-  Fecha y hora de finalización del collector. Debe ser posterior a la fecha actual y a `startDate`.
-</ParamField>
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `collectorConfigId`, `collector`, `id`, `name`, `maxPlayers`, `currentPlayers`, `minimumAllowedPlayers`, `unlimitedPlayers`, `startDate`, `endDate`, `hasEndDate`. La forma anidada corresponde al resultado del recurso.
 
-### Ejemplo de request
+## Errores y tratamiento
 
-```json
-{
-  "maxPlayers": 100,
-  "startDate": "2026-09-01T00:00:00",
-  "endDate": "2026-12-31T23:59:59"
-}
-```
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | REGISTER_ALREADY_EXISTS | Resource already exists |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-## Respuestas
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-<ResponseField name="200 Success" type="OK">
-  La configuración del collector fue creada correctamente.
-</ResponseField>
+## Referencia técnica breve
 
-### Estructura de la respuesta
+- `sp_create_collector_config`
+  - Recibe: `p_id_collector INT`, `p_max_players INT`, `p_start_date TIMESTAMP`, `p_end_date TIMESTAMP`.
+  - Devuelve: `OUT p_config JSONB`.
 
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
+## Fuentes de contraste
 
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
+`collector_app/src/collector_config/collector_config.controller.ts` · `collector_app/src/collector_config/collector_config.service.ts` · `collector_app/src/collector_config/dto/create-collector_config.dto.ts`.
 
-<ResponseField name="data" type="object">
-  Configuración creada. La estructura coincide con la devuelta por [FindOne](/api-reference/collector-config/find-one#estructura-de-la-respuesta).
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "status": "success",
-  "data": {
-    "collectorId": 20,
-    "maxPlayers": 100,
-    "startDate": "2026-09-01T00:00:00",
-    "endDate": "2026-12-31T23:59:59"
-  },
-  "message": "Collector configuration created successfully."
-}
-```
-
-## Errores
-
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Validaciones del payload
-
-Origen: PostgreSQL, `ERRCODE 22023`.
-
-<Warning>
-  **`INVALID_DATA`** — El payload o el `collectorId` no cumplen con las reglas de validación del servicio.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `Collector id is required` | Falta el parámetro `collectorId` en la ruta. |
-| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
-| `maxPlayers must be greater than zero or NULL for unlimited players` | `maxPlayers` no es positivo ni `null`. |
-| `maxPlayers cannot be lower than the current number of players. Current players: %. Minimum allowed: %` | El nuevo `maxPlayers` es inferior a la cantidad actual de jugadores del collector. |
-| `endDate must be greater than the current date and time` | `endDate` ya expiró respecto de la fecha actual. |
-| `endDate must be greater than startDate` | `endDate` no es posterior a `startDate`. |
-
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "endDate must be greater than startDate"
-}
-```
-
-### Recurso inexistente
-
-Origen: PostgreSQL, `ERRCODE P0002`.
-
-<Warning>
-  **`NO_DATA_FOUND`** — El collector referenciado no existe.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
-
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Collector not found"
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Requisito para publicar:** aunque la configuración es opcional en el modelo, [Publish](/api-reference/collector-status/publish) exige que el collector cuente con configuración básica cargada.
-- **`maxPlayers` ilimitado:** enviar `null` en `maxPlayers` habilita jugadores ilimitados.
-- **Fechas coherentes:** `endDate` debe ser posterior tanto a la fecha actual como a `startDate`. Cualquier violación produce `INVALID_DATA`.
-- **Sin efecto sobre otros recursos:** no modifica rarezas, categorías ni cartas del collector.
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

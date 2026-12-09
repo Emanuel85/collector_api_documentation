@@ -1,0 +1,38 @@
+---
+title: "Integrar el ciclo de cuenta"
+description: "Conectá solicitud, confirmación por email, deshabilitación, eliminación y reactivación sin confundir el enlace con la ejecución de la operación."
+---
+
+El ciclo de cuenta de KiVo separa la solicitud de la confirmación. El usuario debe conocer el alcance de la operación y confirmar desde la página abierta mediante su correo.
+
+## Solicitar desde la cuenta activa
+
+Usá [POST /player/me/account/requests](/api-reference/account/request) con la sesión del titular y una de estas operaciones:
+
+| Operación | Alcance funcional acordado |
+| --- | --- |
+| DISABLE | Conserva datos y recursos; impide operar con la cuenta y deja la reactivación temporal disponible tras la espera. |
+| DELETE_PARTIAL | Elimina los datos personales y conserva los recursos propios vinculados al registro interno. No habilita iniciar sesión ni recuperar datos eliminados. |
+| DELETE_TOTAL | Elimina también los recursos personales propios. Las adquisiciones de otros jugadores y el contenido necesario para conservarlas permanecen. |
+
+Las creaciones ya adquiridas por terceros mantienen su operatividad. La congelación impide nuevas adquisiciones de sobres de la colección; no invalida abrir sobres que ya estaban adquiridos ni transferir las copias existentes.
+
+## Confirmar por email
+
+La respuesta de solicitud incluye requestId, operation, requestStatus y expiresAt. Un estado PENDING no significa que ya se deshabilitó o eliminó la cuenta.
+
+El enlace tiene vigencia de diez minutos. La web muestra la confirmación y llama a [POST /auth/account/confirm](/api-reference/account/confirm) con el token del correo únicamente cuando el usuario confirma. No ejecutar la operación por un simple GET de la página.
+
+Una solicitud vigente impide registrar otra operación incompatible. Si vence o el envío no se completa, se vuelve a utilizar el flujo normal; no se definió un botón independiente de reenvío.
+
+## Reactivar y reanudar colecciones
+
+La cuenta temporalmente deshabilitada solicita [reactivación con Google](/api-reference/account/reactivation-request) y confirma por email. Está impedida durante los primeros siete días. Para solicitar eliminación desde una cuenta deshabilitada, primero debe reactivarla.
+
+Reactivar la cuenta no publica automáticamente sus colecciones. El titular utiliza [descongelar colecciones](/api-reference/collectors/unfreeze) y revisa los resultados de cada una. La acción conserva los controles de moderación.
+
+## Integrar el resultado
+
+Después de una confirmación que revoca la sesión, la app debe salir del flujo autenticado; no exigir una sesión anterior para confirmar el enlace. Una cuenta eliminada no se reactiva mediante este servicio. El registro posterior con el mismo email se trata como un usuario nuevo después de la espera definida, no como recuperación del inventario anterior.
+
+El SuperAdmin cuenta con [consulta de estado](/api-reference/players/account-status) para el registro objetivo. No es una sesión del jugador eliminado. Las referencias y condiciones del almacenamiento se contrastan con la documentación de privacidad; este portal no amplía su alcance.

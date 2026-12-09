@@ -1,158 +1,49 @@
 ---
-title: "FindOne"
-sidebarTitle: "FindOne"
-description: "Consulta la configuración específica de un collector."
+title: "Consultar configuración de colección"
+description: "Consulta la configuración del collector."
 ---
 
-## Endpoint
+En KiVo, esta operación consulta la configuración del collector.
 
 ```http
-GET /collector/:collectorId/config
+GET /collector-config/:collectorId/config
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve la **configuración específica** asociada a un collector, identificada por su `collectorId`.
-
-<Info>
-  La configuración incluye parámetros operativos del collector como `maxPlayers`, `startDate` y `endDate`. Es opcional a nivel de negocio: un collector puede no tenerla creada aún.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve la configuración asociada al collector referenciado.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No crea ni modifica la configuración. No expone rarezas, categorías ni cartas del collector.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** sin modificaciones (solo lectura).
-
-**Restricciones:** sin restricciones de acceso.
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="collectorId" type="number" required>
-  Identificador único del collector cuya configuración se desea consultar.
-</ParamField>
-
-## Respuestas
-
-<ResponseField name="200 Success" type="OK">
-  Retorna la configuración del collector.
-</ResponseField>
-
-### Estructura de la respuesta
-
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
-
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
-
-<ResponseField name="data" type="object">
-  Configuración del collector.
-
-  <Expandable title="Propiedades">
-    <ResponseField name="collectorId" type="number">
-      Identificador del collector referenciado.
-    </ResponseField>
-
-    <ResponseField name="maxPlayers" type="number | null">
-      Cantidad máxima de jugadores. `null` indica jugadores ilimitados.
-    </ResponseField>
-
-    <ResponseField name="startDate" type="string (ISO 8601)">
-      Fecha y hora de inicio del collector.
-    </ResponseField>
-
-    <ResponseField name="endDate" type="string (ISO 8601)">
-      Fecha y hora de finalización del collector.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "status": "success",
-  "data": {
-    "collectorId": 20,
-    "maxPlayers": 100,
-    "startDate": "2026-09-01T00:00:00",
-    "endDate": "2026-12-31T23:59:59"
-  },
-  "message": "Collector configuration retrieved successfully."
-}
-```
-
-## Errores
-
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Validaciones del servicio
-
-Origen: PostgreSQL, `ERRCODE 22023`.
-
-<Warning>
-  **`INVALID_DATA`** — El `collectorId` recibido no cumple con las reglas de validación.
-</Warning>
-
-| `message` | Motivo |
+| Parámetro | Descripción |
 | --- | --- |
-| `Collector id is required` | Falta el parámetro `collectorId` en la ruta. |
-| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
+| `collectorId` | Identificador de la colección. |
 
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "Collector id must be greater than zero"
-}
-```
+No recibe body.
 
-### Recursos inexistentes
+## Respuesta
 
-Origen: PostgreSQL, `ERRCODE P0002`.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` collector_config JSONB `.
 
-<Warning>
-  **`NO_DATA_FOUND`** — El collector o su configuración no existen.
-</Warning>
+## Errores y tratamiento
 
-| `message` | Motivo |
-| --- | --- |
-| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
-| `Collector configuration not found` | El collector existe pero no tiene una configuración creada. |
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Collector configuration not found"
-}
-```
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-## Consideraciones del servicio
+## Referencia técnica breve
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
+- `fn_findone_collector_config`
+  - Recibe: `p_id_collector INT`.
+  - Devuelve: `TABLE( collector_config JSONB )`.
 
-- **Recurso opcional:** un collector puede existir sin configuración asociada. Si no fue creada, el servicio devuelve `Collector configuration not found`.
-- **`maxPlayers` ilimitado:** el valor `null` en `maxPlayers` representa jugadores ilimitados.
-- **Sin relaciones expuestas:** la respuesta se limita a la configuración operativa. Rarezas, categorías y cartas se consultan desde sus endpoints específicos.
+## Fuentes de contraste
+
+`collector_app/src/collector_config/collector_config.controller.ts` · `collector_app/src/collector_config/collector_config.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

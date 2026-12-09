@@ -1,0 +1,42 @@
+---
+title: "Autenticación y permisos"
+description: "Cómo acreditar Google, completar onboarding, mantener la sesión y distinguir permisos de titular, colección, SuperAdmin y automatización."
+---
+
+KiVo utiliza credenciales diferentes según el punto del recorrido. El ID Token de Google acredita la identidad inicial; los access y refresh tokens de KiVo se utilizan después de establecer una sesión.
+
+## Google y onboarding
+
+Enviá `idToken`, `platform` y, opcionalmente, `deviceName` a [POST /auth/google](/api-reference/auth/google). En este contrato platform admite WEB, ANDROID o IOS.
+
+Si requiere alta, la respuesta contiene `status: "onboarding_required"`, `data.requiresOnboarding: true`, `onboardingToken` y un perfil inicial. Completá el registro con ese token temporal. No lo envíes como si fuera el access token de una sesión.
+
+Si autentica, `data` incluye player, session, accessToken y refreshToken. El login puede informar una cuenta deshabilitada o un plazo de nuevo registro; no tratar esas situaciones como una autorización para entrar.
+
+## Solicitudes autenticadas
+
+```http
+Authorization: Bearer <ACCESS_TOKEN_KIVO>
+```
+
+La identidad del actor procede de la sesión validada. Un playerId presente en la ruta no permite operar como otro usuario.
+
+| Acceso | Qué significa para el cliente |
+| --- | --- |
+| Titular | Usa los recursos propios; debe respetar la titularidad que exige la operación. |
+| Administración de colección | Además de sesión, necesita permiso sobre el collector indicado. |
+| SuperAdmin | Requiere ese privilegio vigente para las operaciones administrativas. |
+| Sin sesión previa | La ruta puede ser una consulta inicial o exigir Google, onboarding o la credencial del enlace. Leer el contrato particular. |
+| Automatización | Utiliza la credencial técnica de su integración, no una cuenta humana. |
+
+En algunas páginas se indica que no se observó guard de autenticación. Es una descripción del código revisado; no representa una decisión nueva de hacer pública esa operación ni garantiza que cualquier solicitud sea admitida.
+
+## Renovar y cerrar la sesión
+
+[POST /auth/refresh](/api-reference/auth/refresh) recibe el refresh token y devuelve uno nuevo junto con un access token nuevo. Conservá el refresh devuelto para la siguiente renovación. No agregues el playerId al body como mecanismo de identidad.
+
+[Cerrar sesión](/api-reference/auth/logout) afecta la sesión actual. [Cerrar todas](/api-reference/auth/logout-all) también revoca las otras sesiones del titular. La consulta de sesiones está en [GET /player/me/sessions](/api-reference/players/sessions), no en /auth/sessions.
+
+## Credenciales de automatización
+
+Las rutas de [automatización de Release](/api-reference/automation/app-builds) tienen credenciales específicas. Las credenciales del registro de app, registro de backend y comprobación de Google no son intercambiables. Las páginas documentan cómo consumir esas rutas desde un servicio interno; no incluyen valores de secretos ni habilitan su uso desde un navegador.

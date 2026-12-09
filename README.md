@@ -1,55 +1,30 @@
-# Mintlify Starter Kit
+# Documentación interna de la API de KiVo
 
-Use the starter kit to get your docs deployed and ready to customize.
+Portal Mintlify dirigido a los equipos internos de KiVo. Incluye guías de integración y contratos HTTP contrastados con el backend y las referencias locales disponibles. No contiene implementación SQL ni constituye una publicación pública.
 
-Click the green **Use this template** button at the top of this repo to copy the Mintlify starter kit. The starter kit contains examples with
+## Organización
 
-- Guide pages
-- Navigation
-- Customizations
-- API reference pages
-- Use of popular components
+- index.mdx y quickstart.mdx: orientación y primera consulta.
+- guides/: autenticación, errores, recorridos y fuentes pendientes.
+- api-reference/: parámetros, respuestas, permisos y referencias breves por operación.
+- docs.json: navegación y configuración visual.
 
-**[Follow the full quickstart guide](https://starter.mintlify.com/quickstart)**
+## Verificación local
 
-## AI-assisted writing
-
-Set up your AI coding tool to work with Mintlify:
+Con la CLI Mintlify disponible:
 
 ```bash
-npx skills add https://mintlify.com/docs
+mint validate
+mint broken-links
+mint dev --no-open
 ```
 
-This command installs Mintlify's documentation skill for your configured AI tools like Claude Code, Cursor, Windsurf, and others. The skill includes component reference, writing standards, and workflow guidance.
+Estas instrucciones no ejecutan solicitudes de negocio. No publicar ni realizar push como parte de una actualización documental sin autorización del responsable.
 
-See the [AI tools guides](/ai-tools) for tool-specific setup.
+## Criterios para mantener contratos
 
-## Development
+Revisar controller, DTO, service y resultados de las rutinas relacionadas. Solo indicar de las rutinas nombre, parámetros y resultado; no publicar SQL ni explicar mecanismos internos de BD. Usar datos ficticios y credenciales de ejemplo. Los entornos y valores secretos se obtienen fuera de este repositorio.
 
-Install the [Mintlify CLI](https://www.npmjs.com/package/mint) to preview your documentation changes locally. To install, use the following command:
+Fecha de contraste: 4 de diciembre de 2026. El inventario contempla 97 operaciones con implementación funcional y señala por separado las rutas de ejemplo. La existencia de código local no acredita el estado desplegado.
 
-```
-npm i -g mint
-```
-
-Run the following command at the root of your documentation, where your `docs.json` is located:
-
-```
-mint dev
-```
-
-View your local preview at `http://localhost:3000`.
-
-## Publishing changes
-
-Install our GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app) to propagate changes from your repo to your deployment. Changes are deployed to production automatically after pushing to the default branch.
-
-## Need help?
-
-### Troubleshooting
-
-- If your dev environment isn't running: Run `mint update` to ensure you have the most recent version of the CLI.
-- If a page loads as a 404: Make sure you are running in a folder with a valid `docs.json`.
-
-### Resources
-- [Mintlify documentation](https://mintlify.com/docs)
+El acceso privado de la documentación se configura en su alojamiento; clasificar este repositorio como interno no instala un control de acceso. El playground interactivo está deshabilitado en esta entrega.

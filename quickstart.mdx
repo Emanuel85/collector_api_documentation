@@ -1,47 +1,45 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Realizar la primera consulta"
+description: "Prepará Bruno y comprobá las versiones del ambiente de KiVo antes de integrar la autenticación y los recursos del jugador."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
+Para comenzar a integrar KiVo, comprobá primero que estás llamando al backend correcto. Usá una URL de ambiente proporcionada por el equipo; este portal no inventa hosts de staging ni producción.
 
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
+## Preparar la solicitud
 
-## Prerequisites
+En Bruno, definí una variable `baseUrl` con el host autorizado del ambiente. No agregues un prefijo de API por deducción: el arranque local revisado no establece uno global.
 
-Before you begin, you must have:
+```http
+GET {{baseUrl}}/release/versions
+Accept: application/json
+```
 
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
+Esta consulta no requiere sesión ni body. El resultado contiene `status` y `data`, con `backend.version`, `database.version` y un arreglo `app` de publicaciones por canal. Si falta la versión de BD u otra configuración necesaria, atendé el error: no reemplaces el resultado con una versión inventada.
 
-## Get started
+## Comprobar una instalación
 
-<Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+Para la app, el recorrido inicial utiliza [comprobación de actualización](/api-reference/release/check):
 
-    ```bash
-    npm install your-package
-    ```
-  </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+```http
+GET {{baseUrl}}/release/check?platform=android&installedVersion=1.0.0&installedBuild=19
+Accept: application/json
+```
 
-    ```bash
-    your-cli init
-    ```
-  </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+La versión y build anteriores son ilustrativas; usá las de la instalación real. El canal puede omitirse para resolver el predeterminado. La respuesta decide si corresponde continuar, ofrecer actualizar o exigir la actualización.
 
-    ```bash
-    your-cli start
-    ```
-  </Step>
-</Steps>
+## Continuar con identidad y perfil
 
-<Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+1. Obtené el ID Token de Google mediante la integración del cliente.
+2. Invocá [autenticación con Google](/api-reference/auth/google).
+3. Si `requiresOnboarding` es true, completá [onboarding](/api-reference/auth/onboarding).
+4. Con el access token KiVo, consultá [mi perfil](/api-reference/players/me).
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Tip>
+```http
+GET {{baseUrl}}/player/me
+Authorization: Bearer <ACCESS_TOKEN_KIVO>
+Accept: application/json
+```
+
+La última respuesta devuelve `status`, `message` y `data` con el perfil del titular. No envíes un ID de otro jugador para convertir esta consulta en un acceso a su perfil privado.
+
+Los tokens se obtienen del flujo real; no hay credenciales de prueba incorporadas al portal. Los ejemplos son copiables para Bruno y el sitio no incluye un ejecutor interactivo de operaciones.

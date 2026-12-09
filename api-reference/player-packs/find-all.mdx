@@ -1,0 +1,43 @@
+---
+title: "Consultar mis sobres"
+description: "Consulta los sobres del titular mediante fn_findall_player_packs."
+---
+
+En KiVo, esta operación consulta los sobres del titular mediante fn_findall_player_packs.
+
+```http
+GET /player-pack
+```
+
+## Acceso
+
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `collectorId`, `name`, `imageUrl`, `packs`, `id`, `description`, `tearStripImageUrl`, `quantity`. La forma anidada corresponde al resultado del recurso.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_findall_player_packs`
+  - Recibe: `p_player_id INT`.
+  - Devuelve: `JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/player_pack/player_pack.controller.ts` · `collector_app/src/player_pack/player_pack.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

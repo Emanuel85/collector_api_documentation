@@ -1,93 +1,111 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "KiVo · API interna",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#915bd7",
+    "light": "#7877dd",
+    "dark": "#3b8ae7"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "/kivo-mark.svg",
+  "logo": {
+    "light": "/kivo-wordmark.svg",
+    "dark": "/kivo-wordmark.svg"
+  },
+  "api": {
+    "playground": {
+      "display": "none"
+    }
+  },
   "navigation": {
-    "pages": [
+    "tabs": [
       {
-        "group": "Getting Started",
-        "pages": [
-          "index",
-          "quickstart"
-        ]
-      }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    },
-    "groups": [
-      {
-        "group": "API Reference",
-        "icon": "code",
-        "pages": [
+        "tab": "Guías",
+        "groups": [
           {
-            "group": "Collectors",
+            "group": "Integrar KiVo",
             "pages": [
+              "index",
+              "quickstart",
+              "guides/authentication",
+              "guides/errors",
+              "guides/account-lifecycle",
+              "guides/packs-and-inventory",
+              "guides/releases",
+              "guides/sources",
+              "guides/unavailable"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Referencia API",
+        "groups": [
+          {
+            "group": "Autenticación",
+            "pages": [
+              "api-reference/auth/google",
+              "api-reference/auth/onboarding",
+              "api-reference/auth/refresh",
+              "api-reference/auth/logout",
+              "api-reference/auth/logout-all"
+            ]
+          },
+          {
+            "group": "Ciclo de cuenta",
+            "pages": [
+              "api-reference/account/confirm",
+              "api-reference/account/reactivation-request",
+              "api-reference/account/request"
+            ]
+          },
+          {
+            "group": "Jugadores",
+            "pages": [
+              "api-reference/players/me",
+              "api-reference/players/sessions",
+              "api-reference/players/find-all",
+              "api-reference/players/account-status",
+              "api-reference/players/find-one",
+              "api-reference/players/update"
+            ]
+          },
+          {
+            "group": "Colecciones",
+            "pages": [
+              "api-reference/collectors/unfreeze",
+              "api-reference/collectors/create",
+              "api-reference/collectors/owner",
               "api-reference/collectors/get-collectors",
               "api-reference/collectors/find-one",
               "api-reference/collectors/find-rarities",
-              "api-reference/collectors/create",
               "api-reference/collectors/update",
               "api-reference/collectors/update-categories",
               "api-reference/collectors/update-rarities"
             ]
           },
           {
-            "group": "Categories",
+            "group": "Estados y moderación",
             "pages": [
-              "api-reference/categories/find-all",
-              "api-reference/categories/find-one",
-              "api-reference/categories/create",
-              "api-reference/categories/update",
-              "api-reference/categories/delete"
+              "api-reference/collector-status/publish",
+              "api-reference/collector-status/archive",
+              "api-reference/collector-status/restore",
+              "api-reference/collector-status/disable",
+              "api-reference/collector-status/enable",
+              "api-reference/collector-status/find-all",
+              "api-reference/collector-status/find-one"
             ]
           },
           {
-            "group": "Rarities",
+            "group": "Configuración de colección",
             "pages": [
-              "api-reference/rarities/find-all",
-              "api-reference/rarities/find-one"
+              "api-reference/collector-config/create",
+              "api-reference/collector-config/find-one",
+              "api-reference/collector-config/update"
             ]
           },
           {
-            "group": "Cards",
-            "pages": [
-              "api-reference/cards/find-all",
-              "api-reference/cards/find-one",
-              "api-reference/cards/create",
-              "api-reference/cards/update",
-              "api-reference/cards/update-status"
-            ]
-          },
-          {
-            "group": "Templates",
-            "pages": [
-              "api-reference/templates/find-all",
-              "api-reference/templates/find-one",
-              "api-reference/templates/create",
-              "api-reference/templates/update",
-              "api-reference/templates/update-status"
-            ]
-          },
-          {
-            "group": "Collector Types",
+            "group": "Tipos de colección",
             "pages": [
               "api-reference/collector-types/find-all",
               "api-reference/collector-types/find-one",
@@ -96,52 +114,97 @@
             ]
           },
           {
-            "group": "Collector Status",
-            "pages": [
-              "api-reference/collector-status/find-all",
-              "api-reference/collector-status/find-one",
-              "api-reference/collector-status/publish",
-              "api-reference/collector-status/archive",
-              "api-reference/collector-status/restore",
-              "api-reference/collector-status/disable",
-              "api-reference/collector-status/enable"
-            ]
-          },
-          {
-            "group": "Collector Type Config",
+            "group": "Configuración por tipo",
             "pages": [
               "api-reference/collector-type-config/find-all",
               "api-reference/collector-type-config/find-one"
             ]
           },
           {
-            "group": "Collector Config",
+            "group": "Categorías",
             "pages": [
-              "api-reference/collector-config/create",
-              "api-reference/collector-config/update",
-              "api-reference/collector-config/find-one"
+              "api-reference/categories/create",
+              "api-reference/categories/find-all",
+              "api-reference/categories/find-one",
+              "api-reference/categories/update",
+              "api-reference/categories/delete"
             ]
           },
           {
-            "group": "Players",
+            "group": "Rarezas",
             "pages": [
-              "api-reference/players/create",
-              "api-reference/players/update",
-              "api-reference/players/find-all",
-              "api-reference/players/find-one"
+              "api-reference/rarities/find-all",
+              "api-reference/rarities/find-one"
             ]
           },
           {
-            "group": "Attributes",
+            "group": "Cards",
+            "pages": [
+              "api-reference/cards/create",
+              "api-reference/cards/find-all",
+              "api-reference/cards/find-one",
+              "api-reference/cards/update",
+              "api-reference/cards/update-status"
+            ]
+          },
+          {
+            "group": "Templates",
+            "pages": [
+              "api-reference/templates/create",
+              "api-reference/templates/find-all",
+              "api-reference/templates/find-one",
+              "api-reference/templates/update",
+              "api-reference/templates/update-status"
+            ]
+          },
+          {
+            "group": "Atributos",
             "pages": [
               "api-reference/attributes/create",
-              "api-reference/attributes/update",
               "api-reference/attributes/find-all",
-              "api-reference/attributes/find-one"
+              "api-reference/attributes/find-one",
+              "api-reference/attributes/update"
             ]
           },
           {
-            "group": "Player Inventory",
+            "group": "Definiciones de Packs",
+            "pages": [
+              "api-reference/packs/create",
+              "api-reference/packs/find-all",
+              "api-reference/packs/find-one",
+              "api-reference/packs/update",
+              "api-reference/packs/status"
+            ]
+          },
+          {
+            "group": "Configuración de sobres",
+            "pages": [
+              "api-reference/pack-config/create",
+              "api-reference/pack-config/find-all",
+              "api-reference/pack-config/find-one",
+              "api-reference/pack-config/update"
+            ]
+          },
+          {
+            "group": "Sobres del jugador",
+            "pages": [
+              "api-reference/player-packs/acquire",
+              "api-reference/player-packs/find-all",
+              "api-reference/player-packs/find-one",
+              "api-reference/player-packs/open"
+            ]
+          },
+          {
+            "group": "Colecciones seguidas",
+            "pages": [
+              "api-reference/player-collectors/follow",
+              "api-reference/player-collectors/find-all",
+              "api-reference/player-collectors/find-one",
+              "api-reference/player-collectors/unfollow"
+            ]
+          },
+          {
+            "group": "Inventario",
             "pages": [
               "api-reference/player-inventory/add",
               "api-reference/player-inventory/trade",
@@ -150,50 +213,56 @@
             ]
           },
           {
-            "group": "Player Collectors",
+            "group": "Imágenes",
             "pages": [
-              "api-reference/player-collectors/follow",
-              "api-reference/player-collectors/unfollow"
+              "api-reference/storage/upload-url"
+            ]
+          },
+          {
+            "group": "Soporte",
+            "pages": [
+              "api-reference/support/create",
+              "api-reference/support/find-one",
+              "api-reference/support/close"
+            ]
+          },
+          {
+            "group": "Release",
+            "pages": [
+              "api-reference/release/summary",
+              "api-reference/release/versions",
+              "api-reference/release/history",
+              "api-reference/release/check",
+              "api-reference/release/channels",
+              "api-reference/release/save-channel",
+              "api-reference/release/register-build",
+              "api-reference/release/builds",
+              "api-reference/release/configure"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Automatización",
+        "groups": [
+          {
+            "group": "Integraciones internas",
+            "pages": [
+              "api-reference/automation/app-builds",
+              "api-reference/automation/backend-deployments",
+              "api-reference/automation/checks"
             ]
           }
         ]
       }
     ]
   },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
   "navbar": {
     "links": [
       {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
+        "label": "Soporte KiVo",
+        "href": "mailto:kivo.collector@gmail.com"
       }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
     ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
   }
 }

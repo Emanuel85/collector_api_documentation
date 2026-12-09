@@ -1,143 +1,38 @@
 ---
-title: "FindAll"
-sidebarTitle: "FindAll"
-description: "Retorna la lista completa de templates existentes."
+title: "Listar templates"
+description: "Lista templates mediante fn_findalltemplates."
 ---
 
-## Endpoint
+En KiVo, esta operación lista templates mediante fn_findalltemplates.
 
 ```http
 GET /template
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve **todos los templates** registrados en el sistema, incluyendo su set de _slots_ de atributos.
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
-<Info>
-  El listado incluye tanto templates activos como inactivos. Solo los templates con `is_active: true` pueden asignarse a nuevas cartas.
-</Info>
+No recibe body.
 
-## Responsabilidades y alcance
+## Respuesta
 
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve el listado completo de templates con sus slots asociados.
-  </Card>
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. El service construye el resultado del recurso. La definición SQL completa de esta llamada no está disponible; no se fija aquí un esquema de datos no verificado.
 
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. Es un endpoint de solo lectura.
-  </Card>
-</CardGroup>
+## Errores y tratamiento
 
-**Puede modificar:** sin modificaciones (solo lectura).
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-**Restricciones:** sin restricciones de acceso.
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-## Respuestas
+## Referencia técnica breve
 
-<ResponseField name="200 Success" type="OK">
-  Retorna el listado de templates correctamente.
-</ResponseField>
+- `fn_findalltemplates`: llamada observada en el backend; firma completa no disponible en las fuentes SQL locales.
 
-### Estructura de la respuesta
+## Fuentes de contraste
 
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
+`collector_app/src/template/template.controller.ts` · `collector_app/src/template/template.service.ts`.
 
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
-
-<ResponseField name="data" type="array">
-  Arreglo de templates.
-
-  <Expandable title="Propiedades del template">
-    <ResponseField name="id" type="number">
-      Identificador único del template.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del template.
-    </ResponseField>
-
-    <ResponseField name="description" type="string">
-      Descripción del template.
-    </ResponseField>
-
-    <ResponseField name="image_template" type="string">
-      URL o nombre de archivo del diseño base.
-    </ResponseField>
-
-    <ResponseField name="max_attributes" type="number">
-      Cantidad máxima de atributos soportados.
-    </ResponseField>
-
-    <ResponseField name="is_active" type="boolean">
-      Indica si el template está activo.
-    </ResponseField>
-
-    <ResponseField name="template_slots" type="array">
-      Slots asociados al template.
-
-      <Expandable title="Propiedades del slot">
-        <ResponseField name="id" type="number">
-          Identificador del slot.
-        </ResponseField>
-
-        <ResponseField name="sortOrder" type="number">
-          Orden del slot dentro del template.
-        </ResponseField>
-      </Expandable>
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "status": "success",
-  "data": [
-    {
-      "id": 2,
-      "name": "Template PRUEBA",
-      "description": "Template básico de tres atributos",
-      "max_attributes": 4,
-      "image_template": "https://example.com/template-a.png",
-      "is_active": false,
-      "template_slots": [
-        { "id": 12, "sortOrder": 1 },
-        { "id": 13, "sortOrder": 2 },
-        { "id": 14, "sortOrder": 3 },
-        { "id": 15, "sortOrder": 4 }
-      ]
-    },
-    {
-      "id": 3,
-      "name": "Template B",
-      "description": "Template básico de tres atributos",
-      "max_attributes": 3,
-      "image_template": "https://example.com/template-a.png",
-      "is_active": true,
-      "template_slots": [
-        { "id": 6, "sortOrder": 1 },
-        { "id": 7, "sortOrder": 2 },
-        { "id": 8, "sortOrder": 3 }
-      ]
-    }
-  ],
-  "message": "Templates found successfully"
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Incluye inactivos:** el listado devuelve todos los templates, sin filtrar por `is_active`. El filtrado, si se requiere, debe realizarse del lado del consumidor.
-- **Slots incluidos:** cada template se expone junto con sus `template_slots`, ordenables por `sortOrder`.
-- **Alcance acotado:** este endpoint no expone la relación con cartas ni con atributos concretos. Solo devuelve la definición del template.
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

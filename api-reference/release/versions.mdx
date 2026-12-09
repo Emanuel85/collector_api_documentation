@@ -1,0 +1,46 @@
+---
+title: "Consultar versiones"
+description: "Consulta las versiones públicas de backend, BD y publicaciones de app por canal, sin requerir sesión ni build instalada."
+---
+
+En KiVo, esta operación consulta las versiones públicas de backend, BD y publicaciones de app por canal, sin requerir sesión ni build instalada.
+
+```http
+GET /release/versions
+```
+
+## Acceso
+
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** `status` y `data` con `backend.version`, `database.version` y `app` como arreglo de versiones/builds por canal.
+
+## Condiciones para integrar
+
+- Esta consulta no requiere versión ni build instalada. No sustituye a `/release/check`.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 503 | DATABASE_RELEASE_UNAVAILABLE | Database release version is unavailable |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_get_release_versions`
+  - Recibe: `p_backend_version VARCHAR`.
+  - Devuelve: `JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

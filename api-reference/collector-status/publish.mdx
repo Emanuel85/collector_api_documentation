@@ -1,173 +1,57 @@
 ---
-title: "Publish"
-sidebarTitle: "Publish"
-description: "Publica un collector previa validación de todos los requisitos necesarios."
+title: "Publicar colección colecciones"
+description: "Publica el collector si cumple los requisitos SQL."
 ---
 
-## Endpoint
+En KiVo, esta operación publica el collector si cumple los requisitos SQL.
 
 ```http
 POST /collector/:collectorId/publish
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **publicar un collector**, transicionándolo al estado `PUBLISHED`. Es una operación crítica del ciclo de vida: antes de aplicar el cambio, valida que el collector cumpla con todos los requisitos de configuración, categorías, rarezas y cartas.
-
-<Info>
-  Este endpoint no acepta body. Todas las validaciones se resuelven a partir del estado actual del collector referenciado.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Valida los requisitos de publicación del collector y, si se cumplen, actualiza su estado a `PUBLISHED`.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica configuración, categorías, rarezas ni cartas del collector. No permite publicar desde estados no habilitados (`DISABLED`, `PUBLISHED`).
-  </Card>
-</CardGroup>
-
-**Puede modificar:** el `status` del collector referenciado.
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="collectorId" type="number" required>
-  Identificador único del collector a publicar.
-</ParamField>
-
-## Cuerpo de la solicitud
-
-Este endpoint no acepta body.
-
-## Respuestas
-
-<ResponseField name="200 Success" type="OK">
-  El collector fue publicado correctamente.
-</ResponseField>
-
-### Estructura de la respuesta
-
-<ResponseField name="collector" type="object">
-  Datos básicos del collector publicado.
-
-  <Expandable title="Propiedades del collector">
-    <ResponseField name="id" type="number">
-      Identificador del collector.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del collector.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-<ResponseField name="status" type="object">
-  Estado final del collector tras la transición.
-
-  <Expandable title="Propiedades del estado">
-    <ResponseField name="id" type="number">
-      Identificador del estado.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del estado. Valor esperado: `PUBLISHED`.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "collector": { "id": 20, "name": "Pokemon" },
-  "status": { "id": 2, "name": "PUBLISHED" }
-}
-```
-
-## Errores
-
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Validaciones del servicio
-
-Origen: PostgreSQL, `ERRCODE 22023`.
-
-<Warning>
-  **`INVALID_DATA`** — El collector no cumple con los requisitos para ser publicado.
-</Warning>
-
-| `message` | Motivo |
+| Parámetro | Descripción |
 | --- | --- |
-| `Collector id is required` | Falta el parámetro `collectorId` en la ruta. |
-| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
-| `Collector is already published` | El collector ya se encuentra en estado `PUBLISHED`. |
-| `Disabled collectors cannot be published` | El collector está en `DISABLED`; debe habilitarse primero. |
-| `Collector cannot be published from its current status` | El estado actual del collector no admite la transición a `PUBLISHED`. |
-| `Collector configuration is required before publishing` | El collector carece de la configuración básica necesaria. |
-| `Collector must have at least one category before publishing` | El collector no tiene categorías asociadas. |
-| `Collector must have rarity configuration before publishing` | El collector no tiene rarezas configuradas. |
-| `Collector contains invalid rarity configuration` | La configuración de rarezas del collector es inválida. |
-| `Collector rarity drop rates must sum exactly 100 before publishing. Current total: %` | Los `dropRate` del collector no suman exactamente `100`. |
-| `Collector cannot be published. Expected cards: %, created cards: %` | La cantidad de cartas creadas no coincide con `totalCards`. |
-| `All cards must have a template assigned before publishing` | Alguna carta no tiene template asignado. |
-| `All cards must have a rarity assigned before publishing` | Alguna carta no tiene rareza asignada. |
-| `One or more cards use a rarity that is not configured for this collector` | Alguna carta usa una rareza que no forma parte del set del collector. |
-| `Collector cannot be published because its endDate has already expired` | La fecha de fin del collector ya expiró. |
+| `collectorId` | Identificador de la colección. |
 
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "Collector cannot be published. Expected cards: 20, created cards: 15"
-}
-```
+No necesita body para esta operación.
 
-### Recurso inexistente
+## Respuesta
 
-Origen: PostgreSQL, `ERRCODE P0002`.
+**HTTP 201.** `status`, `message` y `data` con el resultado de publicación.
 
-<Warning>
-  **`NO_DATA_FOUND`** — El collector referenciado no existe.
-</Warning>
+## Condiciones para integrar
 
-| `message` | Motivo |
-| --- | --- |
-| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
+- Antes de publicar se exige dorso de colección, configuración, al menos una categoría y una rareza válida para su tipo.
+- La cantidad de Cards creadas debe coincidir con la cantidad declarada; todas necesitan template y rareza admitida.
+- La fecha de finalización no puede haber vencido.
 
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Collector not found"
-}
-```
+## Errores y tratamiento
 
-## Consideraciones del servicio
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-- **Transición crítica:** publicar un collector activa todo el conjunto de validaciones de integridad. Si alguna falla, la transición se rechaza y el collector permanece en su estado actual.
-- **Requisitos mínimos:**
-  - El collector debe tener configuración básica cargada.
-  - Debe tener al menos una categoría asociada.
-  - Debe tener rarezas configuradas con `dropRate` que sumen exactamente `100`.
-  - La cantidad de cartas creadas debe coincidir con `totalCards`.
-  - Todas las cartas deben tener template y rareza asignados, y esa rareza debe formar parte del set del collector.
-  - Si el collector tiene `endDate`, no debe estar vencida.
-- **Estados incompatibles:** los collectors en estado `DISABLED` no pueden publicarse directamente; deben habilitarse antes con [Enable](/api-reference/collector-status/enable). Los collectors ya `PUBLISHED` devuelven error.
-- **Sin body:** el endpoint no recibe payload. Toda la lógica se resuelve a partir del estado del collector referenciado.
+## Referencia técnica breve
+
+- `sp_publish_collector`
+  - Recibe: `p_id_collector INT`.
+  - Devuelve: `OUT p_publish JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

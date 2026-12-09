@@ -1,0 +1,64 @@
+---
+title: "Solicitar URL de subida"
+description: "Genera key y uploadUrl para subir directamente una imagen WebP a R2 por PUT durante cinco minutos."
+---
+
+En KiVo, esta operación genera key y uploadUrl para subir directamente una imagen WebP a R2 por PUT durante cinco minutos.
+
+```http
+POST /storage/upload-url
+```
+
+## Acceso
+
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `type` | `StorageImageType` | Sí | Tipo de imagen que se solicita subir. Valores admitidos STORAGE_IMAGE_TYPES |
+| `collectorId` | `number` | No | Identificador de la colección. Entero; Mínimo 1 |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "type": "player-avatar"
+}
+```
+
+## Respuesta
+
+**HTTP 201.** Objeto directo con `key` y `uploadUrl`, sin envoltorio `status/data`. La URL temporal permite un PUT WebP durante cinco minutos.
+
+Ejemplo de forma de respuesta con valores ficticios:
+
+```json
+{
+  "key": "players/avatar/1/imagen-ejemplo.webp",
+  "uploadUrl": "https://storage.example.com/subida-temporal"
+}
+```
+
+## Condiciones para integrar
+
+- Después de subir el archivo, guardar la key mediante el servicio del recurso correspondiente.
+- Para perfil, `player-avatar`, `player-banner` y `player-background` usan el titular autenticado.
+- Los tipos de imágenes relacionados con un collector existente requieren `collectorId` y permiso sobre él.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Fuentes de contraste
+
+`collector_app/src/storage/storage.controller.ts` · `collector_app/src/storage/storage.service.ts` · `collector_app/src/storage/dto/create-upload-url.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -1,0 +1,49 @@
+---
+title: "Consultar configuraciones por tipo"
+description: "Consulta las configuraciones de sobres de un tipo."
+---
+
+En KiVo, esta operación consulta las configuraciones de sobres de un tipo.
+
+```http
+GET /pack/slot-config/:collectorTypeId
+```
+
+## Acceso
+
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `collectorTypeId` | Identificador del recurso indicado en la ruta. |
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `collectorTypeId`, `collectorType`, `configurations`, `cardsQuantity`, `slots`, `slotOrder`, `rarities`, `rarityId`, `rarity`, `dropRate`. La forma anidada corresponde al resultado del recurso.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_findall_pack_slot_config`
+  - Recibe: `p_collector_type_id INT`.
+  - Devuelve: `JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

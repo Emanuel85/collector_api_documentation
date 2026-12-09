@@ -1,0 +1,58 @@
+---
+title: "Cerrar ticket"
+description: "Cierra el ticket mediante sp_close_support_ticket y prepara/intenta el aviso cuando corresponde."
+---
+
+En KiVo, esta operación cierra el ticket mediante sp_close_support_ticket y prepara/intenta el aviso cuando corresponde.
+
+```http
+PATCH /support/tickets/:ticketId/close
+```
+
+## Acceso
+
+Sesión KiVo vigente y permiso SuperAdmin. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `ticketId` | Identificador del recurso indicado en la ruta. |
+
+No necesita body para esta operación.
+
+## Respuesta
+
+**HTTP 200.** `status` y `data`: `ticketId`, `reference`, `ticketStatus`, `closedAt`, `closeReason`, `alreadyClosed`, `notificationId`, `notificationStatus` y `notificationReason`.
+
+## Condiciones para integrar
+
+- Un fallo del correo posterior no significa que el cierre haya fallado.
+- Repetir el cierre no crea un cierre nuevo.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 403 | TICKET_ACCESS_DENIED | Superadmin permission is required to access this ticket |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_close_support_ticket`
+  - Recibe: `p_actor_player_id INTEGER`, `p_session_id INTEGER`, `p_ticket_id INTEGER`.
+  - Devuelve: `OUT p_result JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/support/support.controller.ts` · `collector_app/src/support/support.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

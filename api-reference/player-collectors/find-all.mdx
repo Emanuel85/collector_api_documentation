@@ -1,0 +1,39 @@
+---
+title: "Consultar colecciones seguidas"
+description: "Lista los collectors seguidos por el titular mediante fn_findall_follow."
+---
+
+En KiVo, esta operación lista los collectors seguidos por el titular mediante fn_findall_follow.
+
+```http
+GET /player-collector
+```
+
+## Acceso
+
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. El service construye el resultado del recurso. La definición SQL completa de esta llamada no está disponible; no se fija aquí un esquema de datos no verificado.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_findall_follow`: llamada observada en el backend; firma completa no disponible en las fuentes SQL locales.
+
+## Fuentes de contraste
+
+`collector_app/src/player-collector/player-collector.controller.ts` · `collector_app/src/player-collector/player-collector.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

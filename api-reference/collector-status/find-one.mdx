@@ -1,76 +1,49 @@
 ---
-title: "FindOne"
-sidebarTitle: "FindOne"
-description: "Retorna un estado del ciclo de vida de un collector por su ID."
+title: "Consultar estados de colección"
+description: "Consulta un estado."
 ---
 
-## Endpoint
+En KiVo, esta operación consulta un estado.
 
 ```http
 GET /collector-status/:id
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve **un estado específico** del ciclo de vida de un collector identificado por su `id`.
-
-<Info>
-  La respuesta reutiliza la misma forma que [FindAll](/api-reference/collector-status/find-all), acotada al estado solicitado.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve un estado del ciclo de vida puntual con su descripción.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. No expone transiciones ni collectors asociados al estado.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** sin modificaciones (solo lectura).
-
-**Restricciones:** sin restricciones de acceso.
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="id" type="number" required>
-  Identificador único del estado a consultar.
-</ParamField>
+| Parámetro | Descripción |
+| --- | --- |
+| `id` | Identificador del recurso indicado en la ruta. |
 
-## Respuestas
+No recibe body.
 
-<ResponseField name="200 Success" type="OK">
-  Retorna el estado solicitado.
-</ResponseField>
+## Respuesta
 
-### Estructura de la respuesta
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, name VARCHAR(40), description VARCHAR(255) `.
 
-La estructura del elemento devuelto en `data` es la misma que en [FindAll](/api-reference/collector-status/find-all#estructura-de-la-respuesta), acotada al estado consultado.
+## Errores y tratamiento
 
-### Ejemplo de respuesta
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-```json 200 OK
-{
-  "status": "success",
-  "data": [
-    {
-      "id": 2,
-      "name": "PUBLISHED",
-      "description": "Collector publicado y disponible según sus reglas de acceso y visibilidad."
-    }
-  ],
-  "message": "Collector status found successfully."
-}
-```
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-## Consideraciones del servicio
+## Referencia técnica breve
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
+- `fn_findone_collector_status`
+  - Recibe: `p_id_collector_status INT`.
+  - Devuelve: `TABLE( id INT, name VARCHAR(40), description VARCHAR(255) )`.
 
-- **Estructura consistente con `FindAll`:** la respuesta mantiene la misma forma (arreglo con el estado), aunque contenga un único elemento, para facilitar el consumo compartido.
-- **Alcance de datos:** la respuesta expone únicamente `id`, `name` y `description`. Las transiciones entre estados se gestionan desde los endpoints específicos ([Publish](/api-reference/collector-status/publish), [Archive](/api-reference/collector-status/archive), [Restore](/api-reference/collector-status/restore), [Disable](/api-reference/collector-status/disable), [Enable](/api-reference/collector-status/enable)).
+## Fuentes de contraste
+
+`collector_app/src/collector_status/collector_status.controller.ts` · `collector_app/src/collector_status/collector_status.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

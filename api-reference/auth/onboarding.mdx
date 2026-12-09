@@ -1,0 +1,78 @@
+---
+title: "Completar el registro"
+description: "Completa el alta del jugador y su primera sesión en una transacción."
+---
+
+En KiVo, esta operación completa el alta del jugador y su primera sesión en una transacción.
+
+```http
+POST /auth/onboarding
+```
+
+## Acceso
+
+No exige una sesión KiVo previa; sí la credencial específica indicada en el body. Ver [autenticación y permisos](/guides/authentication).
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `onboardingToken` | `string` | Sí | Token temporal devuelto por el flujo de Google cuando requiere registro. Texto; No vacío |
+| `playerName` | `string` | Sí | Nombre público del jugador. Texto; No vacío; Longitud máxima 40 |
+| `name` | `string` | No | Nombre del recurso o dato personal según esta operación. Texto |
+| `lastname` | `string` | No | Apellido; este contrato utiliza lastname. Texto |
+| `avatar` | `string` | No | Referencia de la imagen de perfil. Texto |
+| `platform` | `'WEB' o 'ANDROID' o 'IOS'` | Sí | Plataforma del cliente. Respetar las mayúsculas admitidas por esta operación. Texto; Valores admitidos ['WEB', 'ANDROID', 'IOS'] |
+| `deviceName` | `string` | No | Etiqueta informativa del cliente o dispositivo. Texto; Longitud máxima 150 |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "onboardingToken": "<ONBOARDING_TOKEN>",
+  "playerName": "JugadorDemo",
+  "platform": "ANDROID"
+}
+```
+
+## Respuesta
+
+**HTTP 201.** `status`, `message` y `data` con `requiresOnboarding: false`, `player`, `session`, `accessToken` y `refreshToken`.
+
+## Condiciones para integrar
+
+- La identidad y el email provienen del token de onboarding; no se envían como identidad elegida libremente.
+- Este body utiliza `lastname`, mientras la actualización de perfil utiliza `lastName`.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 409 | REGISTER_ALREADY_EXISTS | Resource already exists |
+| 409 | ACCOUNT_REGISTRATION_WAIT | Registration is temporarily unavailable for this email |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 401 | Identidad o credencial inválida | Google, onboarding o renovación rechazados según el flujo. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_createplayer`
+  - Recibe: `p_player_name VARCHAR`, `p_name VARCHAR`, `p_lastname VARCHAR`, `p_email VARCHAR`, `p_avatar VARCHAR`, `p_google_subject VARCHAR`, `p_email_hmac VARCHAR`.
+  - Devuelve: `OUT p_id_player INT; OUT p_create_player_name VARCHAR; OUT p_create_tag INT; OUT p_create_name VARCHAR`.
+- `sp_create_player_session`
+  - Recibe: `p_fk_player INT`, `p_device_name VARCHAR`, `p_platform VARCHAR`, `p_expires_at TIMESTAMPTZ`.
+  - Devuelve: `OUT p_id_player_session INT; OUT p_created_at TIMESTAMPTZ`.
+- `sp_initialize_player_session`
+  - Recibe: `p_id_player_session INT`, `p_fk_player INT`, `p_refresh_token_hash VARCHAR`.
+  - Devuelve: `OUT p_updated_at TIMESTAMPTZ`.
+
+## Fuentes de contraste
+
+`collector_app/src/auth/auth.controller.ts` · `collector_app/src/auth/auth.service.ts` · `collector_app/src/auth/dto/onboarding.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

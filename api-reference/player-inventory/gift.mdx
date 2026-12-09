@@ -1,259 +1,83 @@
 ---
-title: "Gift"
-sidebarTitle: "Gift"
-description: "Transferencia unidireccional de cards desde un player hacia otro con origen GIFT asignado por el sistema."
+title: "Regalar copias de Cards"
+description: "Regala las copias del titular al destinatario indicado."
 ---
 
-<Warning>
-  Este endpoint es de uso **administrativo o de sistema**. No está pensado para acceso directo desde usuarios finales.
-</Warning>
-
-<Note>
-  **Prerequisito:** antes de ejecutar este servicio, **ambos players (origen y destino)** deben seguir (tener agregado) el collector al que pertenecen las cards regaladas. Sin ese follow previo, el servicio rechaza la operación.
-</Note>
-
-## Endpoint
+En KiVo, esta operación regala las copias del titular al destinatario indicado.
 
 ```http
 POST /player/:playerId/inventory/gift
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **transferir una o varias cards desde el inventario de un player hacia otro sin intercambio recíproco**. El player indicado por `:playerId` actúa como `sourcePlayer`; el destinatario se obtiene desde `targetPlayerId`. El origen aplicado en el receptor es siempre `GIFT`, resuelto internamente por el `PROCEDURE`.
-
-<Info>
-  A diferencia de [Trade](/api-reference/player-inventory/trade), en `GIFT` solo existe un sentido de transferencia: `SOURCE → TARGET`.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Valida ambos players y el inventario del emisor; transfiere unidades hacia el receptor asignando el origen `GIFT` automáticamente.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No recibe `cardId`, `grade`, `originId` ni `sourcePlayerId` desde el request. No admite regalar cards a un player que no tenga el collector correspondiente agregado.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** `player_inventory` de ambos players y `player_collector_card` del receptor cuando corresponda.
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="playerId" type="number" required>
-  Identificador del `sourcePlayer` que entrega las cards.
-</ParamField>
+| Parámetro | Descripción |
+| --- | --- |
+| `playerId` | Identificador del recurso indicado en la ruta. |
 
 ## Cuerpo de la solicitud
 
-<ParamField body="targetPlayerId" type="number" required>
-  Identificador del player destinatario. No puede coincidir con `:playerId`.
-</ParamField>
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `targetPlayerId` | `number` | Sí | Jugador destinatario; el emisor debe ser el titular autenticado. Entero; Mínimo 1 |
+| `items` | `object[]` | Sí | Arreglo; Mínimo de elementos 1 |
 
-<ParamField body="items" type="array" required>
-  Arreglo con las filas de inventario a regalar. Debe contener al menos un elemento.
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `items[].inventoryId` | `number` | Sí | Identificador de una posesión concreta del inventario. Entero; Mínimo 1 |
+| `items[].quantity` | `number` | Sí | Cantidad de unidades. Entero; Mínimo 1 |
 
-  <Expandable title="Propiedades de cada item">
-    <ParamField body="inventoryId" type="number" required>
-      Fila específica de `player_inventory` del `sourcePlayer`. Determina la card, el `grade` y las demás características de la posesión.
-    </ParamField>
-
-    <ParamField body="quantity" type="number" required>
-      Cantidad de unidades a transferir desde esa fila.
-    </ParamField>
-  </Expandable>
-</ParamField>
-
-<Note>
-  No se envían `cardId`, `grade`, `originId` ni `sourcePlayerId`: todos esos valores se resuelven internamente desde `inventoryId` y la operación.
-</Note>
-
-### Ejemplo de request
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
 ```json
 {
-  "items": [
-    { "inventoryId": 2, "quantity": 1 }
-  ]
-}
-```
-
-## Respuestas
-
-<ResponseField name="200 Success" type="OK">
-  Retorna el detalle de las cards regaladas y el estado final del inventario en ambos players.
-</ResponseField>
-
-### Estructura de la respuesta
-
-<ResponseField name="origin" type="object">
-  Origen asignado automáticamente. Siempre `GIFT`.
-</ResponseField>
-
-<ResponseField name="sourcePlayer" type="object">
-  Player que entrega las cards.
-</ResponseField>
-
-<ResponseField name="targetPlayer" type="object">
-  Player que recibe las cards.
-</ResponseField>
-
-<ResponseField name="items" type="array">
-  Movimientos realizados durante el regalo.
-
-  <Expandable title="Propiedades de cada movimiento">
-    <ResponseField name="card" type="object">
-      Card transferida.
-    </ResponseField>
-
-    <ResponseField name="collector" type="object">
-      Collector al que pertenece la card.
-    </ResponseField>
-
-    <ResponseField name="grade" type="number">
-      Grado conservado en la transferencia.
-    </ResponseField>
-
-    <ResponseField name="quantityGifted" type="number">
-      Cantidad entregada en este movimiento.
-    </ResponseField>
-
-    <ResponseField name="fromPlayer" type="object">
-      Player emisor con `inventoryId` de origen y `remainingQuantity` posterior (si es `0`, la fila fue eliminada).
-    </ResponseField>
-
-    <ResponseField name="toPlayer" type="object">
-      Player receptor con `inventoryId` destino y `quantity` final de esa fila.
-    </ResponseField>
-
-    <ResponseField name="inventoryItemCreated" type="boolean">
-      `true` si se creó una nueva fila en `player_inventory` del receptor; `false` si se incrementaron unidades sobre una existente.
-    </ResponseField>
-
-    <ResponseField name="cardUnlocked" type="boolean">
-      `true` si el receptor obtuvo esa card por primera vez dentro del collector.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "origin": { "id": 2, "name": "GIFT" },
-  "sourcePlayer": { "id": 4, "name": "PlayerA" },
-  "targetPlayer": { "id": 7, "name": "PlayerB" },
+  "targetPlayerId": 1,
   "items": [
     {
-      "card": { "id": 11, "name": "Pikachu" },
-      "collector": { "id": 20, "name": "Pokemon" },
-      "grade": 8.5,
-      "quantityGifted": 1,
-      "fromPlayer": {
-        "id": 4,
-        "name": "PlayerA",
-        "inventoryId": 2,
-        "remainingQuantity": 2
-      },
-      "toPlayer": {
-        "id": 7,
-        "name": "PlayerB",
-        "inventoryId": 8,
-        "quantity": 1
-      },
-      "inventoryItemCreated": true,
-      "cardUnlocked": true
+      "inventoryId": 1,
+      "quantity": 1
     }
   ]
 }
 ```
 
-## Errores
+## Respuesta
 
-Todos los errores comparten la misma estructura:
+**HTTP 201.** `status`, `message` y `data` con origin, sourcePlayer, targetPlayer e items. Cada movimiento incluye card, collector, grade, quantityGifted, fromPlayer, toPlayer, inventoryItemCreated y cardUnlocked.
 
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
+## Condiciones para integrar
 
-### Validaciones del payload
+- `playerId` debe corresponder al titular que entrega las copias; el destinatario se envía como `targetPlayerId`.
+- Se envían `inventoryId` y `quantity`; no se elige el grado ni el origen del regalo.
+- Esta ruta está autenticada para el titular; la documentación anterior que la describía como exclusiva del sistema estaba desactualizada.
+- El destinatario debe ser diferente del emisor y seguir las colecciones necesarias para recibir las copias.
+- No repetir inventoryId en el mismo lote ni solicitar cantidades superiores a las disponibles. La calidad de las copias se conserva.
 
-Origen: PostgreSQL, `ERRCODE 22023`.
+## Errores y tratamiento
 
-<Warning>
-  **`INVALID_DATA`** — El payload o los parámetros no cumplen con las reglas de validación del servicio.
-</Warning>
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-| `message` | Motivo |
-| --- | --- |
-| `Source player id is required` | Falta `:playerId` en la ruta. |
-| `Source player id must be greater than zero` | `:playerId` no es entero positivo. |
-| `Target player id is required` | Falta `targetPlayerId` en el body. |
-| `Target player id must be greater than zero` | `targetPlayerId` no es entero positivo. |
-| `Source player and target player cannot be the same` | `targetPlayerId` coincide con `:playerId`. |
-| `Gift items are required` | Falta el campo `items` en el body. |
-| `Gift items must be a JSON array` | `items` no es un arreglo JSON. |
-| `At least one gift item must be provided` | El arreglo `items` está vacío. |
-| `Every gift item must be a JSON object` | Algún elemento no es un objeto. |
-| `Every gift item must contain inventoryId and quantity` | Falta algún campo obligatorio. |
-| `inventoryId and quantity must be numbers` | Tipos inválidos. |
-| `inventoryId must be an integer greater than zero` | `inventoryId` no es entero positivo. |
-| `quantity must be an integer greater than zero` | `quantity` no es entero positivo. |
-| `Duplicate inventory ids are not allowed` | `inventoryId` repetidos dentro del batch. |
-| `One or more gift quantities exceed the available inventory quantity` | La cantidad solicitada supera el stock disponible. |
-| `The target player does not have one or more collectors required to receive the gifted cards` | El `targetPlayer` no tiene agregado algún collector necesario para recibir las cards. |
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "One or more gift quantities exceed the available inventory quantity"
-}
-```
+## Referencia técnica breve
 
-### Recursos inexistentes
+- `sp_gift_inventory`
+  - Recibe: `p_source_player_id INT`, `p_target_player_id INT`, `p_items JSONB`.
+  - Devuelve: `OUT p_gift JSONB`.
 
-Origen: PostgreSQL, `ERRCODE P0002`.
+## Fuentes de contraste
 
-<Warning>
-  **`NO_DATA_FOUND`** — Algún recurso referenciado no existe o no pertenece al player esperado.
-</Warning>
+`collector_app/src/player-inventory/player-inventory.controller.ts` · `collector_app/src/player-inventory/player-inventory.service.ts` · `collector_app/src/player-inventory/dto/giftItems.dto.ts`.
 
-| `message` | Motivo |
-| --- | --- |
-| `Source player not found` | `:playerId` no existe. |
-| `Target player not found` | `targetPlayerId` no existe. |
-| `One or more inventory items do not belong to the source player` | Algún `inventoryId` no pertenece al `sourcePlayer`. |
-| `GIFT origin configuration not found` | El catálogo de orígenes no contiene la configuración para `GIFT`. |
-
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "One or more inventory items do not belong to the source player"
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Origen fijo `GIFT`:** el `PROCEDURE` asigna internamente el origen; el request no lo recibe.
-- **Un solo sentido:** solo se admite `SOURCE → TARGET`. Para intercambios bidireccionales, usar [Trade](/api-reference/player-inventory/trade).
-- **Requisito de collector agregado (follow) por ambos lados:** tanto el `sourcePlayer` como el `targetPlayer` deben seguir (tener agregado) el collector al que pertenecen las cards regaladas antes de ejecutar el servicio. Es un paso previo obligatorio a cualquier prueba de este endpoint.
-- **Referencia por `inventoryId`:** el `PROCEDURE` deriva `cardId`, `grade` y demás datos desde la fila indicada; el request no los envia.
-- **Agrupación en destino:** si el receptor ya tiene una posesión equivalente, se incrementa `quantity`; caso contrario, se crea una nueva fila. `inventoryItemCreated` indica cuál fue el caso.
-- **`remainingQuantity = 0`:** implica que la fila original del emisor fue eliminada.
-- **Desbloqueo por primera vez:** si el receptor obtiene la card por primera vez en ese collector, `cardUnlocked` es `true` y se crea el registro en `player_collector_card`.
-- **Deduplicación por `inventoryId`:** el batch no admite `inventoryId` repetidos.
-- **Uso administrativo:** este endpoint no está expuesto a usuarios finales.
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

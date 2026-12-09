@@ -1,0 +1,82 @@
+---
+title: "Actualizar definiciones de Packs"
+description: "Edita el lote de definiciones de Packs del collector."
+---
+
+En KiVo, esta operación edita el lote de definiciones de Packs del collector.
+
+```http
+PATCH /pack/:collectorId
+```
+
+## Acceso
+
+Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `collectorId` | Identificador de la colección. |
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `packs` | `object[]` | Sí | Arreglo; Mínimo de elementos 1 |
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `packs[].id` | `number` | Sí | Entero; Mínimo 1 |
+| `packs[].name` | `string` | Sí | Nombre del recurso o dato personal según esta operación. ValidateIf (_object, value: unknown) => value !== undefined; Texto; Longitud máxima 100 |
+| `packs[].description` | `string` | Sí | Descripción del recurso o de la actualización. ValidateIf (_object, value: unknown) => value !== undefined; Texto; Longitud máxima 255 |
+| `packs[].imageUrl` | `string` | Sí | Key o referencia de imagen según el contrato del recurso. ValidateIf (_object, value: unknown) => value !== undefined; Texto; Longitud máxima 255 |
+| `packs[].tearStripImageUrl` | `string` | Sí | Referencia de la tira de apertura del sobre. ValidateIf (_object, value: unknown) => value !== undefined; Texto; Longitud máxima 255 |
+| `packs[].cardsQuantity` | `number` | Sí | Cantidad de Cards de esa definición de sobre. ValidateIf (_object, value: unknown) => value !== undefined; Número |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "packs": [
+    {
+      "id": 1,
+      "name": "Nombre de ejemplo",
+      "description": "Descripción de ejemplo",
+      "imageUrl": "cards/front/00000000-0000-4000-8000-000000000001.webp",
+      "tearStripImageUrl": "Ejemplo",
+      "cardsQuantity": 10
+    }
+  ]
+}
+```
+
+## Respuesta
+
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `id`, `name`, `description`, `imageUrl`, `tearStripImageUrl`, `cardsQuantity`. La forma anidada corresponde al resultado del recurso.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | REGISTER_ALREADY_EXISTS | Resource already exists |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_update_packs`
+  - Recibe: `p_collector_id INT`, `p_packs JSONB`.
+  - Devuelve: `OUT p_updated_packs JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts` · `collector_app/src/pack/dto/update-packs.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

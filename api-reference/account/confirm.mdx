@@ -1,0 +1,72 @@
+---
+title: "Confirmar una operación de cuenta"
+description: "Confirma la deshabilitación, eliminación parcial/total o reactivación asociada al enlace del correo."
+---
+
+En KiVo, esta operación confirma la deshabilitación, eliminación parcial/total o reactivación asociada al enlace del correo.
+
+```http
+POST /auth/account/confirm
+```
+
+## Acceso
+
+No exige una sesión KiVo previa; sí la credencial específica indicada en el body. Ver [autenticación y permisos](/guides/authentication).
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `token` | `string` | Sí | Credencial de confirmación recibida en el correo; no es un JWT de sesión. Texto; Formato validado /^[0-9a-f]&#123;64&#125;$/ |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "token": "<TOKEN_DEL_ENLACE>"
+}
+```
+
+## Respuesta
+
+**HTTP 200.** `status`, `message` y `data` con `requestId`, `playerId`, `operation`, `requestStatus`, `accountStatus`, `alreadyConfirmed` y `confirmedAt`. Según la operación puede incluir `revokedSessions`, `frozenCollectors`, `emailBlockUntil` y `avatarCleanupPending`.
+
+## Condiciones para integrar
+
+- El body solo identifica la credencial del enlace. La operación y el titular ya están asociados a ella.
+- Abrir la página web del correo no ejecuta por sí solo este POST.
+- Tras reactivación no se reanudan automáticamente las colecciones congeladas.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 400 | ACCOUNT_CONFIRMATION_INVALID | Account confirmation link is invalid |
+| 410 | ACCOUNT_CONFIRMATION_EXPIRED | Account confirmation link has expired |
+| 409 | ACCOUNT_CONFIRMATION_STATE_CONFLICT | Account state does not allow this confirmation |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | ACCOUNT_REACTIVATION_NOT_ALLOWED | Account reactivation is not allowed |
+| 409 | ACCOUNT_REACTIVATION_WAIT | Account reactivation is temporarily unavailable |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_confirm_player_account_disable`
+  - Recibe: `p_confirmation_token_hash VARCHAR`.
+  - Devuelve: `OUT p_result JSONB`.
+- `sp_confirm_player_account_reactivation`
+  - Recibe: `p_confirmation_token_hash VARCHAR`.
+  - Devuelve: `OUT p_result JSONB`.
+- `fn_getplayer_by_id`
+  - Recibe: `p_id INTEGER`.
+  - Devuelve: `JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/auth/auth.controller.ts` · `collector_app/src/player-account/player-account.service.ts` · `collector_app/src/player-account/dto/confirm-player-account.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

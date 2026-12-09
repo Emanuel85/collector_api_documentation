@@ -1,169 +1,45 @@
 ---
-title: "FindAll"
-sidebarTitle: "FindAll"
-description: "Retorna la lista completa de collectors existentes."
+title: "Listar colecciones"
+description: "Lista collectors consultables para el jugador autenticado."
 ---
 
-## Endpoint
+En KiVo, esta operación lista collectors consultables para el jugador autenticado.
 
 ```http
 GET /collector
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve **todos los collectors** registrados en el sistema, junto con sus categorías, su tipo (`collector_type`), su estado del ciclo de vida (`status`) y su visibilidad.
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
 
-<Info>
-  Un _collector_ representa un álbum o colección de cartas dentro de la aplicación. Cada collector pertenece a un **tipo** (`INSTITUTIONAL`, `COMMUNITY` o `COMPETITIVE`) que determina su set de rarezas, y transita por un ciclo de vida (`DRAFT`, `PUBLISH`, `ARCHIVE`, `DISABLE`, etc.) reflejado en `status`.
-</Info>
+No recibe body.
 
-## Responsabilidades y alcance
+## Respuesta
 
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve la lista completa de collectors con sus categorías, tipo, estado y visibilidad.
-  </Card>
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, name VARCHAR(40), description VARCHAR(255), total_cards INT, create_date TIMESTAMP, image_url VARCHAR(255), back_image_url VARCHAR(255), collector_type JSONB, status JSONB, visibility VARCHAR(10), categories JSON `.
 
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. No expone las rarezas ni las cartas asociadas al collector.
-  </Card>
-</CardGroup>
+## Condiciones para integrar
 
-**Puede modificar:** sin modificaciones (solo lectura).
+- No equivale a la consulta de colecciones propias; usar `/collector/owner` para esa finalidad.
 
-**Restricciones:** sin restricciones de acceso.
+## Errores y tratamiento
 
-## Respuestas
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-<ResponseField name="200 Success" type="OK">
-  Retorna el listado de collectors correctamente.
-</ResponseField>
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-### Estructura de la respuesta
+## Referencia técnica breve
 
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
+- `fn_findall_collector`
+  - Recibe: sin parámetros.
+  - Devuelve: `TABLE ( id INT, name VARCHAR(40), description VARCHAR(255), total_cards INT, create_date TIMESTAMP, image_url VARCHAR(255), back_image_url VARCHAR(255), collector_type JSONB, status JSONB, visibility VARCHAR(10), categories JSON )`.
 
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
+## Fuentes de contraste
 
-<ResponseField name="data" type="array">
-  Arreglo de collectors.
+`collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
 
-  <Expandable title="Propiedades del collector">
-    <ResponseField name="id" type="number">
-      Identificador único del collector.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del collector.
-    </ResponseField>
-
-    <ResponseField name="description" type="string">
-      Descripción del collector.
-    </ResponseField>
-
-    <ResponseField name="total_cards" type="number">
-      Cantidad total de cartas que compone el collector.
-    </ResponseField>
-
-    <ResponseField name="create_date" type="string (ISO 8601)">
-      Fecha de creación del collector.
-    </ResponseField>
-
-    <ResponseField name="image_url" type="string">
-      URL o nombre de archivo de la imagen representativa.
-    </ResponseField>
-
-    <ResponseField name="visibility" type="string">
-      Visibilidad del collector. Valores posibles: `PRIVATE`, `PUBLIC`.
-    </ResponseField>
-
-    <ResponseField name="collector_type" type="object">
-      Tipo de collector asociado.
-
-      <Expandable title="Propiedades del tipo">
-        <ResponseField name="id" type="number">
-          Identificador del tipo.
-        </ResponseField>
-
-        <ResponseField name="name" type="string">
-          Nombre del tipo (`INSTITUTIONAL`, `COMMUNITY` o `COMPETITIVE`).
-        </ResponseField>
-      </Expandable>
-    </ResponseField>
-
-    <ResponseField name="status" type="object">
-      Estado del ciclo de vida del collector.
-
-      <Expandable title="Propiedades del estado">
-        <ResponseField name="id" type="number">
-          Identificador del estado.
-        </ResponseField>
-
-        <ResponseField name="name" type="string">
-          Nombre del estado (`DRAFT`, `PUBLISH`, `ARCHIVE`, `DISABLE`, entre otros).
-        </ResponseField>
-      </Expandable>
-    </ResponseField>
-
-    <ResponseField name="categories" type="array">
-      Lista de categorías asociadas.
-
-      <Expandable title="Propiedades de la categoría">
-        <ResponseField name="id" type="number">
-          Identificador de la categoría.
-        </ResponseField>
-
-        <ResponseField name="name" type="string">
-          Nombre de la categoría.
-        </ResponseField>
-      </Expandable>
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "status": "success",
-  "data": [
-    {
-      "id": 5,
-      "name": "Collector e",
-      "description": "Descripcion de prueba del collector_e",
-      "total_cards": 20,
-      "create_date": "2026-07-27T17:54:16.001Z",
-      "image_url": "https://example.com/image.jpg",
-      "collector_type": {
-        "id": 2,
-        "name": "COMMUNITY"
-      },
-      "status": {
-        "id": 1,
-        "name": "DRAFT"
-      },
-      "visibility": "PRIVATE",
-      "categories": [
-        { "id": 1, "name": "Medievales" }
-      ]
-    }
-  ],
-  "message": "Collectors retrieved successfully"
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Alcance de datos:** la respuesta expone datos básicos del collector, su `collector_type`, su `status`, `visibility` y `categories`. No incluye rarezas ni cartas asociadas.
-- **Rarezas por separado:** para consultar el set de rarezas y `dropRate` aplicables a un collector se debe usar el endpoint [Find Rarities](/api-reference/collectors/find-rarities).
-- **Estado del ciclo de vida:** el campo `status` refleja la etapa actual del collector (`DRAFT`, `PUBLISH`, `ARCHIVE`, `DISABLE`, entre otros) y es gestionado por servicios específicos.
-- **Visibilidad:** los valores admitidos son `PRIVATE` y `PUBLIC`. Los collectors sin `visibility` explícita se crean como `PRIVATE`.
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -1,133 +1,53 @@
 ---
-title: "FindOne"
-sidebarTitle: "FindOne"
-description: "Retorna una configuración base de tipo de collector por su ID."
+title: "Consultar configuración por tipo"
+description: "Consulta configuración usando ese identificador según el service."
 ---
 
-## Endpoint
+En KiVo, esta operación consulta configuración usando ese identificador según el service.
 
 ```http
 GET /collector-type-config/:typeConfigId/config
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve **una configuración base específica** identificada por su `typeConfigId` (`id_collector_type_config`), junto con el `collector_type` asociado.
-
-<Info>
-  El parámetro `typeConfigId` corresponde a `id_collector_type_config`. **No confundir** con el `id` del `collector_type`.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve una configuración base puntual con el tipo de collector referenciado.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. No expone datos operativos de los collectors que utilizan la configuración.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** sin modificaciones (solo lectura).
-
-**Restricciones:** sin restricciones de acceso.
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="typeConfigId" type="number" required>
-  Identificador único de la configuración (`id_collector_type_config`).
-</ParamField>
-
-## Respuestas
-
-<ResponseField name="200 Success" type="OK">
-  Retorna la configuración solicitada. Mensaje del servicio: `Collector type configuration found successfully.`
-</ResponseField>
-
-### Estructura de la respuesta
-
-La estructura del objeto devuelto es la misma que la de cada elemento del arreglo en [FindAll](/api-reference/collector-type-config/find-all#estructura-de-la-respuesta).
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "id": 2,
-  "collector_type": {
-    "id": 2,
-    "name": "COMMUNITY",
-    "description": "Collector estándar creado por usuarios o creadores para compartir y coleccionar dentro de la comunidad."
-  },
-  "config": {
-    "tradeEnabled": true,
-    "giftEnabled": true,
-    "packEnabled": true,
-    "marketplaceEnabled": true
-  }
-}
-```
-
-## Errores
-
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Validaciones del payload
-
-Origen: PostgreSQL, `ERRCODE 22023`. Validaciones aportadas por `fn_findone_collector_type_config`.
-
-<Warning>
-  **`INVALID_DATA`** — El `id` recibido no cumple con las reglas de validación del servicio.
-</Warning>
-
-| `message` | Motivo |
+| Parámetro | Descripción |
 | --- | --- |
-| `Collector type config id is required` | Falta el parámetro `typeConfigId` en la ruta. |
-| `Collector type config id must be greater than zero` | `typeConfigId` no es un entero positivo. |
+| `typeConfigId` | Identificador del recurso indicado en la ruta. |
 
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "Collector type config id must be greater than zero"
-}
-```
+No recibe body.
 
-### Recurso inexistente
+## Respuesta
 
-Origen: PostgreSQL, `ERRCODE P0002`.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` collector_type JSONB, config JSONB `.
 
-<Warning>
-  **`NO_DATA_FOUND`** — La configuración referenciada no existe.
-</Warning>
+## Condiciones para integrar
 
-| `message` | Motivo |
-| --- | --- |
-| `Collector type config not found` | El `typeConfigId` indicado no corresponde a ninguna configuración existente. |
+- El service envía el valor de `typeConfigId` a una consulta por tipo de collector; verificar el ID elegido según este contrato, no por el nombre de la ruta.
 
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Collector type config not found"
-}
-```
+## Errores y tratamiento
 
-## Consideraciones del servicio
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-- **Identidad de la configuración:** `typeConfigId` corresponde a `id_collector_type_config`. Para localizar la configuración de un tipo puntual, usar [FindAll](/api-reference/collector-type-config/find-all) y filtrar por `collector_type.id`.
-- **Catálogo cerrado:** las configuraciones se cargan desde base de datos. No existen endpoints para crear, actualizar o eliminar registros.
-- **Alcance de datos:** la respuesta expone únicamente la configuración y el tipo referenciado. No incluye collectors ni datos operativos.
+## Referencia técnica breve
+
+- `fn_find_config_by_collector_type`
+  - Recibe: `p_id_collector_type INT`.
+  - Devuelve: `TABLE( collector_type JSONB, config JSONB )`.
+
+## Fuentes de contraste
+
+`collector_app/src/collector_type_config/collector_type_config.controller.ts` · `collector_app/src/collector_type_config/collector_type_config.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

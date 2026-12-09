@@ -1,0 +1,14 @@
+---
+title: "Operaciones sin implementación funcional"
+description: "Rutas de ejemplo y diferencias que no deben utilizarse como funcionalidades disponibles."
+---
+
+| Ruta observada | Estado |
+| --- | --- |
+| `DELETE /player/:id` | Devuelve un texto de ejemplo. No realiza el cambio. |
+| `PATCH /player-pack/:id` | Devuelve un texto de ejemplo. No realiza el cambio. |
+| `DELETE /player-pack/:id` | Devuelve un texto de ejemplo. No realiza el cambio. |
+
+`DELETE /collector/:id` está comentado en el controller y no es una ruta activa. El alta `POST /player` de la documentación antigua se reemplaza por onboarding. No se observan endpoints de recetas ni una API de exportación de datos personales en los controllers revisados.
+
+La eliminación real de cuenta se inicia en [operaciones de cuenta](/api-reference/account/request).

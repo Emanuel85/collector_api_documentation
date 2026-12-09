@@ -1,0 +1,63 @@
+---
+title: "Autenticarse con Google"
+description: "Valida la identidad Google. Si el jugador existe y está habilitado, crea la sesión y entrega credenciales KiVo; si falta completar el alta, inicia onboarding."
+---
+
+En KiVo, esta operación valida la identidad Google. Si el jugador existe y está habilitado, crea la sesión y entrega credenciales KiVo; si falta completar el alta, inicia onboarding.
+
+```http
+POST /auth/google
+```
+
+## Acceso
+
+No exige una sesión KiVo previa; sí la credencial específica indicada en el body. Ver [autenticación y permisos](/guides/authentication).
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `idToken` | `string` | Sí | ID Token emitido por Google; no es el access token de KiVo. Texto; No vacío |
+| `platform` | `'WEB' o 'ANDROID' o 'IOS'` | Sí | Plataforma del cliente. Respetar las mayúsculas admitidas por esta operación. Texto; Valores admitidos ['WEB', 'ANDROID', 'IOS'] |
+| `deviceName` | `string` | No | Etiqueta informativa del cliente o dispositivo. Texto; Longitud máxima 150 |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "idToken": "<ID_TOKEN_GOOGLE>",
+  "platform": "ANDROID"
+}
+```
+
+## Respuesta
+
+**HTTP 201.** Devuelve `status`, `message` y `data`. Si requiere registro: `requiresOnboarding: true`, `onboardingToken` y `profile` con email, name, lastname y avatar. Si autentica: `requiresOnboarding: false`, `player`, `session`, `accessToken` y `refreshToken`.
+
+## Condiciones para integrar
+
+- Revisar `data.requiresOnboarding`: si es true, completar onboarding; no tratar el token temporal como una sesión activa.
+- La cuenta deshabilitada o el plazo de nuevo registro pueden impedir continuar.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 401 | Identidad o credencial inválida | Google, onboarding o renovación rechazados según el flujo. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_find_player_by_google_subject`
+  - Recibe: `p_google_subject VARCHAR`, `p_email_hmac VARCHAR`.
+  - Devuelve: `TABLE ( id_player INT, player_name VARCHAR, player_tag INT, name VARCHAR, lastname VARCHAR, email VARCHAR, avatar VARCHAR, is_superadmin BOOLEAN, account_status VARCHAR, registration_available_at TIMESTAMPTZ, reactivation_available_at TIMESTAMPTZ )`.
+
+## Fuentes de contraste
+
+`collector_app/src/auth/auth.controller.ts` · `collector_app/src/auth/auth.service.ts` · `collector_app/src/auth/dto/google-auth.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

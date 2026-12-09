@@ -1,0 +1,35 @@
+---
+title: "Fuentes y diferencias conocidas"
+description: "Conocé qué respalda cada contrato, qué aspectos faltan verificar y cómo mantener el portal sin incorporar SQL ni detalles internos de BD."
+---
+
+Los contratos del portal se contrastaron con los controllers, services, DTO y referencias SQL locales de KiVo. Las páginas incluyen rutas de archivos para que el equipo pueda verificar la versión que está integrando.
+
+## Orden de contraste
+
+- **Controller:** ruta, método HTTP, parámetros y controles declarados.
+- **DTO y service:** entrada admitida, transformaciones y respuesta realmente expuesta.
+- **FUNCTION y PROCEDURE:** nombres, parámetros, resultados y condiciones que afectan el consumo del servicio.
+- **Metadatos de tablas y registros resumidos:** contexto de recursos y referencias, sin convertirlos en un contrato HTTP por sí solos.
+- **Documentación funcional:** decisiones acordadas y diferencias frente a comportamientos observados.
+
+El repositorio anterior, Bruno y service.txt son fuentes de apoyo. Cuando difieren del código actual se documenta la diferencia; un ejemplo antiguo no acredita que la operación continúe disponible. No se ejecutaron solicitudes de escritura para validar esta documentación.
+
+## Diferencias concretas
+
+- El perfil público ahora utiliza una proyección reducida; el email y los datos personales pertenecen al perfil propio o al acceso administrativo correspondiente.
+- POST /player de las páginas anteriores no está en el controller actual. El alta se realiza mediante onboarding.
+- Las rutas de seguimiento son /player-collector, no /players/:playerId/albums.
+- Algunos archivos locales de procedimientos contienen solo el cuerpo, sin firma completa. Otras llamadas del backend no tienen definición disponible, entre ellas consultas de templates, categoría y atributo individual, y actualización de configuración de slots. Sus páginas lo indican sin inventar una firma.
+- Los metadatos de player no incluyen todos los campos de perfil y ciclo de cuenta usados por las rutinas actuales. Faltan también definiciones de algunas tablas referenciadas. Esto impide certificar la completitud del esquema, pero no justifica ocultar lo que el contrato HTTP sí permite verificar.
+- Archivo y restauración de colección presentan una diferencia entre el nombre de salida del procedimiento y el nombre que lee el service. Sus páginas no prometen un data que esa lectura no garantiza.
+- El DTO de actualización de perfil hereda email, pero el service no lo modifica. playerTag tampoco es un campo de actualización manual.
+- Hay validaciones sin guard declarado y traducciones de error históricas. Documentarlas no cambia permisos ni normaliza el backend.
+
+## Mantenimiento
+
+Al cambiar un servicio, revisar su página, DTO, respuesta, errores, ejemplos y enlaces de los recorridos que lo consumen. Una lectura por ID puede devolver un arreglo; un POST puede utilizar 201; una repetición reconocida puede utilizar 200. Preservar esas diferencias.
+
+Las referencias internas deben permanecer breves: nombres de rutinas, parámetros y resultados. No agregar consultas, cuerpos de FUNCTION/PROCEDURE, DDL, algoritmos de BD ni un catálogo completo de tablas.
+
+El acceso privado del sitio debe gestionarse en el alojamiento correspondiente. La configuración de autenticación de las APIs no controla quién puede leer este portal.

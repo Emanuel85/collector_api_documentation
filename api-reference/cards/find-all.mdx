@@ -1,202 +1,48 @@
 ---
-title: "FindAll"
-sidebarTitle: "FindAll"
-description: "Retorna todas las cartas pertenecientes a un collector."
+title: "Listar Cards"
+description: "Lista las Cards del collector."
 ---
 
-## Endpoint
+En KiVo, esta operación lista las Cards del collector.
 
 ```http
-GET /cards/collector/:id
+GET /cards/collector/:collectorId
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve **todas las cartas** asociadas a un collector específico, incluyendo la rareza aplicada a cada una.
-
-<Info>
-  La respuesta expone datos básicos de la carta y su rareza. Para obtener el detalle del template y los slots de atributos, consultar el endpoint correspondiente.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve el listado de cartas del collector referenciado, con su rareza asociada.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. No expone la información del template ni los valores de atributos de cada carta.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** sin modificaciones (solo lectura).
-
-**Restricciones:** sin restricciones de acceso.
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="id" type="number" required>
-  Identificador único del collector cuyas cartas se quieren consultar.
-</ParamField>
-
-## Respuestas
-
-<ResponseField name="200 Success" type="OK">
-  Retorna el listado de cartas del collector.
-</ResponseField>
-
-### Estructura de la respuesta
-
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
-
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
-
-<ResponseField name="data" type="array">
-  Arreglo de cartas del collector.
-
-  <Expandable title="Propiedades de la carta">
-    <ResponseField name="id" type="number">
-      Identificador único de la carta.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre de la carta.
-    </ResponseField>
-
-    <ResponseField name="description" type="string">
-      Descripción de la carta.
-    </ResponseField>
-
-    <ResponseField name="image_url" type="string">
-      URL o nombre de archivo de la imagen.
-    </ResponseField>
-
-    <ResponseField name="create_date" type="string (ISO 8601)">
-      Fecha de creación de la carta.
-    </ResponseField>
-
-    <ResponseField name="is_active" type="boolean">
-      Indica si la carta está activa.
-    </ResponseField>
-
-    <ResponseField name="rarity" type="object">
-      Rareza asociada a la carta.
-
-      <Expandable title="Propiedades de la rareza">
-        <ResponseField name="id" type="number">
-          Identificador de la rareza.
-        </ResponseField>
-
-        <ResponseField name="name" type="string">
-          Nombre de la rareza.
-        </ResponseField>
-
-        <ResponseField name="color" type="string">
-          Color hexadecimal asociado.
-        </ResponseField>
-
-        <ResponseField name="dropRate" type="number">
-          Probabilidad de aparición (porcentaje).
-        </ResponseField>
-
-        <ResponseField name="sortOrder" type="number">
-          Orden de visualización.
-        </ResponseField>
-
-        <ResponseField name="isDefault" type="boolean">
-          Indica si es una rareza por defecto del sistema.
-        </ResponseField>
-      </Expandable>
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "status": "success",
-  "data": [
-    {
-      "id": 7,
-      "name": "Gummoss",
-      "description": "Primera generacion de pokemon",
-      "image_url": "image.png",
-      "create_date": "2026-08-13T13:09:18.078Z",
-      "is_active": true,
-      "rarity": {
-        "id": 9,
-        "name": "Legendaria",
-        "color": "#FFC107",
-        "dropRate": 1,
-        "isDefault": true,
-        "sortOrder": 5
-      }
-    },
-    {
-      "id": 8,
-      "name": "lamball",
-      "description": "Primera generacion de pokemon",
-      "image_url": "image.png",
-      "create_date": "2026-08-13T13:09:18.078Z",
-      "is_active": true,
-      "rarity": {
-        "id": 5,
-        "name": "Común",
-        "color": "#9E9E9E",
-        "dropRate": 60,
-        "isDefault": true,
-        "sortOrder": 1
-      }
-    }
-  ],
-  "message": "Cards found successfully"
-}
-```
-
-## Errores
-
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Recurso inexistente
-
-Origen: PostgreSQL, `ERRCODE P0002`.
-
-<Warning>
-  **`NO_DATA_FOUND`** — El collector referenciado no existe.
-</Warning>
-
-| `message` | Motivo |
+| Parámetro | Descripción |
 | --- | --- |
-| `Collector not found` | El `id` indicado no corresponde a ningún collector existente. |
+| `collectorId` | Identificador de la colección. |
 
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Collector not found"
-}
-```
+No recibe body.
 
-## Consideraciones del servicio
+## Respuesta
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, card_number INT, name VARCHAR(100), description VARCHAR(255), image_url VARCHAR(255), back_image_url VARCHAR(255), create_date TIMESTAMPTZ, is_active BOOLEAN, rarity JSONB, template JSONB `.
 
-- **Alcance acotado al collector:** el listado siempre está restringido al collector referenciado. No existe un endpoint para consultar cartas de todos los collectors en simultáneo.
-- **Cartas inactivas:** el listado incluye cartas con `is_active: false`. El filtrado por estado, si se requiere, debe realizarse del lado del consumidor.
-- **Alcance de datos:** la respuesta expone datos básicos de la carta y su rareza. Los datos del template y los slots de atributos no se incluyen en esta consulta.
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_findall_cards`
+  - Recibe: `p_id_collector INT`.
+  - Devuelve: `TABLE( id INT, card_number INT, name VARCHAR(100), description VARCHAR(255), image_url VARCHAR(255), back_image_url VARCHAR(255), create_date TIMESTAMPTZ, is_active BOOLEAN, rarity JSONB, template JSONB )`.
+
+## Fuentes de contraste
+
+`collector_app/src/cards/cards.controller.ts` · `collector_app/src/cards/cards.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -1,0 +1,63 @@
+---
+title: "Descongelar colecciones"
+description: "Descongela las colecciones seleccionadas del titular."
+---
+
+En KiVo, esta operación descongela las colecciones seleccionadas del titular.
+
+```http
+POST /collector/unfreeze
+```
+
+## Acceso
+
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `collectorIds` | `number[]` | Sí | Colecciones del titular que se solicita descongelar. Arreglo; ArrayNotEmpty; ArrayUnique; Entero &#123; each: true &#125;; Mínimo 1, &#123; each: true &#125;; Máximo 2147483647, &#123; each: true &#125; |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "collectorIds": [
+    1
+  ]
+}
+```
+
+## Respuesta
+
+**HTTP 200.** `status`, `message` y `data` con resultados por colección. Revisar el resultado individual antes de mostrar todo el lote como restaurado.
+
+## Condiciones para integrar
+
+- Solo opera sobre colecciones del titular y no revierte una sanción de moderación.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_unfreeze_collectors`
+  - Recibe: `p_player_id INT`, `p_collector_ids INT[]`.
+  - Devuelve: `OUT p_result JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts` · `collector_app/src/collector/dto/unfreeze-collectors.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

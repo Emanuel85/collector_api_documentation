@@ -1,0 +1,58 @@
+---
+title: "Abrir un sobre"
+description: "Abre una unidad concreta del titular."
+---
+
+En KiVo, esta operación abre una unidad concreta del titular.
+
+```http
+POST /player-pack/:playerPackId/open
+```
+
+## Acceso
+
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `playerPackId` | Identificador del recurso indicado en la ruta. |
+
+No necesita body para esta operación.
+
+## Respuesta
+
+**HTTP 201.** `status`, `message` y `data` con openingId, playerPackId, packId, openedAt y cards. Cada resultado de cards incluye slotOrder, card, rarity, grade y cardUnlocked. El objeto card conserva image_url y back_image_url en este contrato.
+
+## Condiciones para integrar
+
+- El identificador de ruta es una unidad adquirida, no el ID de definición del Pack.
+- La apertura puede generar Cards a partir de un sobre adquirido antes de congelar su colección.
+- No asumir éxito por una animación local: utilizar la respuesta del servicio.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 409 | REGISTER_ALREADY_EXISTS | Resource already exists |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_open_player_pack`
+  - Recibe: `p_player_id INT`, `p_player_pack_id INT`.
+  - Devuelve: `OUT p_opening JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/player_pack/player_pack.controller.ts` · `collector_app/src/player_pack/player_pack.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

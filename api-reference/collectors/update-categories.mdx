@@ -1,154 +1,61 @@
 ---
-title: "Update Categories"
-sidebarTitle: "Update Categories"
-description: "Reemplaza el conjunto de categorías asociadas a un collector."
+title: "Actualizar categorías colecciones"
+description: "Actualiza las categorías asociadas al collector."
 ---
 
-## Endpoint
+En KiVo, esta operación actualiza las categorías asociadas al collector.
 
 ```http
 PATCH /collector/:collectorId/categories
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **reemplazar las categorías asociadas** a un collector. El servicio **elimina todas las categorías actuales** del collector y **reconstruye las relaciones** con el conjunto recibido en el request.
-
-<Info>
-  Este endpoint está acotado únicamente a la gestión de categorías del collector. Para actualizar campos básicos como `name`, `description` o `imageUrl` se debe usar el endpoint [Update](/api-reference/collectors/update).
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Reemplaza el set completo de categorías asociadas al collector por el conjunto recibido.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica datos del collector ni sus rarezas. No agrega categorías de forma incremental.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** las relaciones entre `collectors` y `categories` para el `collectorId` indicado.
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="collectorId" type="number" required>
-  Identificador único del collector cuyas categorías se van a reemplazar.
-</ParamField>
+| Parámetro | Descripción |
+| --- | --- |
+| `collectorId` | Identificador de la colección. |
 
 ## Cuerpo de la solicitud
 
-<ParamField body="idCodeCategory" type="number[]" required>
-  Arreglo de IDs de categorías que quedarán asociadas al collector. Debe contener al menos un elemento y sin duplicados.
-</ParamField>
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `categories` | `number[]` | Sí | Arreglo; Mínimo de elementos 1; Entero &#123; each: true &#125;; Mínimo 1, &#123; each: true &#125; |
 
-### Ejemplo de request
-
-```json
-{
-  "idCodeCategory": [13]
-}
-```
-
-## Respuestas
-
-<ResponseField name="200 Success" type="OK">
-  Las categorías del collector se reemplazaron correctamente.
-</ResponseField>
-
-### Estructura de la respuesta
-
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
-
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
-
-<ResponseField name="data" type="object">
-  Contiene el conjunto final de categorías asociadas al collector.
-
-  <Expandable title="Propiedades">
-    <ResponseField name="p_categories" type="array">
-      Listado final de categorías persistidas para el collector.
-
-      <Expandable title="Propiedades de la categoría">
-        <ResponseField name="id" type="number">
-          Identificador de la categoría.
-        </ResponseField>
-
-        <ResponseField name="name" type="string">
-          Nombre de la categoría.
-        </ResponseField>
-      </Expandable>
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "status": "success",
-  "data": {
-    "p_categories": [
-      {
-        "id": 13,
-        "name": "Medieval"
-      }
-    ]
-  },
-  "message": "Category updated successfully"
-}
-```
-
-## Errores
-
-Todos los errores comparten la misma estructura:
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
 ```json
 {
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
+  "categories": [
+    1
+  ]
 }
 ```
 
-### Validaciones del payload
+## Respuesta
 
-Origen: PostgreSQL, `ERRCODE 22023`.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. El service construye el resultado del recurso. La definición SQL completa de esta llamada no está disponible; no se fija aquí un esquema de datos no verificado.
 
-<Warning>
-  **`INVALID_DATA`** — El payload no cumple con las reglas de validación del servicio.
-</Warning>
+## Errores y tratamiento
 
-| `message` | Motivo |
-| --- | --- |
-| `At least one category must be provided` | El arreglo `idCodeCategory` está vacío o ausente. |
-| `Duplicate category ids are not allowed` | Hay IDs de categoría repetidos en el arreglo. |
-| `One or more categories do not exist` | Uno o más IDs enviados no existen en la base. |
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "At least one category must be provided"
-}
-```
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-## Consideraciones del servicio
+## Referencia técnica breve
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
+- `sp_update_categories_for_collector`: llamada observada en el backend; firma completa no disponible en las fuentes SQL locales.
 
-- **Reemplazo total, no incremental:** el servicio **borra todas las categorías asociadas** al collector y las reconstruye con el arreglo recibido. No existe forma de agregar o quitar categorías de forma parcial desde este endpoint.
-- **Set mínimo:** el arreglo `idCodeCategory` debe contener al menos una categoría válida.
-- **Sin duplicados:** el arreglo no admite IDs repetidos.
-- **Existencia previa:** todos los IDs enviados deben corresponder a categorías ya registradas en el sistema.
-- **Separación de responsabilidades:** este endpoint solo gestiona categorías. Los campos básicos del collector se modifican con [Update](/api-reference/collectors/update).
+## Fuentes de contraste
+
+`collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts` · `collector_app/src/collector/dto/update-collector-categories.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

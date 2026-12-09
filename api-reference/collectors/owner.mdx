@@ -1,0 +1,42 @@
+---
+title: "Consultar colecciones propias"
+description: "Lista los collectors creados por el titular."
+---
+
+En KiVo, esta operación lista los collectors creados por el titular.
+
+```http
+GET /collector/owner
+```
+
+## Acceso
+
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INTEGER, name CHARACTER VARYING, description CHARACTER VARYING, total_card INTEGER, create_date TIMESTAMP WITHOUT TIME ZONE, image_url CHARACTER VARYING, back_image_url CHARACTER VARYING, collector_type JSONB, status JSONB, visibility CHARACTER VARYING, categories JSON, rarities JSON, followers_count BIGINT `.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_findall_owner_collectors`
+  - Recibe: `p_player_id INTEGER`.
+  - Devuelve: `TABLE( id INTEGER, name CHARACTER VARYING, description CHARACTER VARYING, total_card INTEGER, create_date TIMESTAMP WITHOUT TIME ZONE, image_url CHARACTER VARYING, back_image_url CHARACTER VARYING, collector_type JSONB, status JSONB, visibility CHARACTER VARYING, categories JSON, rarities JSON, followers_count BIGINT )`.
+
+## Fuentes de contraste
+
+`collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

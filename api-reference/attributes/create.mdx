@@ -1,215 +1,75 @@
 ---
-title: "Create"
-sidebarTitle: "Create"
-description: "Crea uno o más atributos para cards existentes, asignados a slots de su template."
+title: "Crear atributos"
+description: "Crea un lote de atributos."
 ---
 
-## Endpoint
+En KiVo, esta operación crea un lote de atributos.
 
 ```http
 POST /attributes
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **crear atributos** para una o más cards en una sola operación. Cada atributo se asocia a un `templateSlotId` del template que la card ya tiene asignado, y define su `dataType` y `value` correspondientes.
-
-<Info>
-  La card conoce qué template está usando; el servicio valida que cada `templateSlotId` pertenezca al template asociado a la `cardId` recibida. Los templates definen la cantidad y forma de los slots disponibles.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Valida el payload y crea, en una sola operación, múltiples atributos asociados a distintas cards y slots de su template.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica atributos existentes ni permite asignar un mismo `templateSlotId` más de una vez a la misma card. No modifica el template de la card.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** crea nuevos registros de atributo asociados a las cards referenciadas.
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
 
 ## Cuerpo de la solicitud
 
-<ParamField body="attributes" type="array" required>
-  Arreglo con los atributos a crear. Debe contener al menos un elemento.
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `attributes` | `object[]` | Sí | Arreglo; Mínimo de elementos 1 |
 
-  <Expandable title="Propiedades de cada atributo">
-    <ParamField body="cardId" type="number" required>
-      Identificador de la card a la que pertenece el atributo. Debe ser un entero mayor a cero.
-    </ParamField>
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `attributes[].cardId` | `number` | Sí | Identificador de Card del catálogo. Entero; Mínimo 1 |
+| `attributes[].templateSlotId` | `number` | Sí | Entero; Mínimo 1 |
+| `attributes[].label` | `string` | Sí | Texto; Longitud máxima 15 |
+| `attributes[].imageUrl` | `string` | Sí | Key o referencia de imagen según el contrato del recurso. Texto; Longitud máxima 255 |
+| `attributes[].dataType` | `string` | Sí | Texto; Longitud máxima 15 |
+| `attributes[].value` | `string` | Sí | Texto; Longitud máxima 100 |
 
-    <ParamField body="templateSlotId" type="number" required>
-      Identificador del slot del template al que se asigna el atributo. Debe pertenecer al template asociado a la card.
-    </ParamField>
-
-    <ParamField body="dataType" type="string" required>
-      Tipo de dato del atributo. Valores admitidos: `TEXT`, `INTEGER`, `DECIMAL`, `BOOLEAN`.
-    </ParamField>
-
-    <ParamField body="value" type="string" required>
-      Valor del atributo, siempre como string. La validación del contenido depende de `dataType`.
-    </ParamField>
-
-    <ParamField body="label" type="string | null">
-      Etiqueta visible del atributo. Máximo 15 caracteres.
-    </ParamField>
-
-    <ParamField body="imageUrl" type="string | null">
-      URL de imagen asociada al atributo. Máximo 255 caracteres.
-    </ParamField>
-  </Expandable>
-</ParamField>
-
-### Reglas por `dataType`
-
-| `dataType` | Regla sobre `value` |
-| --- | --- |
-| `INTEGER` | Entero no negativo. |
-| `DECIMAL` | Decimal no negativo. |
-| `BOOLEAN` | `true` o `false`. |
-| `TEXT` | String de hasta 100 caracteres. |
-
-En todos los casos, `value` no puede estar vacío y no puede superar los 100 caracteres.
-
-### Ejemplo de request
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
 ```json
 {
   "attributes": [
     {
       "cardId": 1,
-      "templateSlotId": 2,
-      "label": "DEF",
-      "imageUrl": null,
-      "dataType": "INTEGER",
-      "value": "50"
-    },
-    {
-      "cardId": 1,
-      "templateSlotId": 3,
-      "label": null,
-      "imageUrl": "https://.../mana.png",
-      "dataType": "DECIMAL",
-      "value": "5.5"
+      "templateSlotId": 1,
+      "label": "Ejemplo",
+      "imageUrl": "cards/front/00000000-0000-4000-8000-000000000001.webp",
+      "dataType": "Ejemplo",
+      "value": "Ejemplo"
     }
   ]
 }
 ```
 
-## Respuestas
+## Respuesta
 
-<Warning>
-  **En construcción.** La estructura de la respuesta de éxito depende de ajustes pendientes en la tabla `card`. Este bloque se completará cuando esos cambios se apliquen.
-</Warning>
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `id`, `cardId`, `templateId`, `templateSlotId`, `label`, `imageUrl`, `dataType`, `value`. La forma anidada corresponde al resultado del recurso.
 
-## Errores
+## Errores y tratamiento
 
-Todos los errores comparten la misma estructura:
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | REGISTER_ALREADY_EXISTS | Resource already exists |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-### Validaciones del payload
+## Referencia técnica breve
 
-Origen: PostgreSQL, `ERRCODE 22023`.
+- `sp_createattributes`
+  - Recibe: `p_attributes JSONB`.
+  - Devuelve: `OUT p_created_attributes JSONB`.
 
-<Warning>
-  **`INVALID_DATA`** — El payload no cumple con las reglas de validación del servicio.
-</Warning>
+## Fuentes de contraste
 
-| `message` | Motivo |
-| --- | --- |
-| `Attributes are required` | Falta el campo `attributes` en el body. |
-| `Attributes must be a JSON array` | `attributes` no es un arreglo JSON. |
-| `At least one attribute must be provided` | El arreglo `attributes` está vacío. |
-| `Every attribute must be a JSON object` | Algún elemento de `attributes` no es un objeto. |
-| `Every attribute must contain cardId` | Falta `cardId` en algún atributo. |
-| `cardId must be a number` | `cardId` no es un valor numérico. |
-| `cardId must be an integer greater than zero` | `cardId` no es un entero positivo. |
-| `Every attribute must contain templateSlotId` | Falta `templateSlotId` en algún atributo. |
-| `templateSlotId must be a number` | `templateSlotId` no es un valor numérico. |
-| `templateSlotId must be an integer greater than zero` | `templateSlotId` no es un entero positivo. |
-| `Every attribute must contain dataType` | Falta `dataType` en algún atributo. |
-| `dataType must be TEXT, INTEGER, DECIMAL or BOOLEAN` | `dataType` no es uno de los valores admitidos. |
-| `Every attribute must contain a non-empty value` | Falta `value` o es vacío. |
-| `Attribute value cannot exceed 100 characters` | `value` supera el límite de longitud. |
-| `INTEGER attribute value must be a non-negative integer` | `value` no es un entero no negativo cuando `dataType = INTEGER`. |
-| `DECIMAL attribute value must be a non-negative decimal number` | `value` no es un decimal no negativo cuando `dataType = DECIMAL`. |
-| `BOOLEAN attribute value must be true or false` | `value` no es `true` ni `false` cuando `dataType = BOOLEAN`. |
-| `TEXT attribute value must be a string` | `value` no es un string cuando `dataType = TEXT`. |
-| `Attribute label must be a string with a maximum of 15 characters` | `label` no es string o excede 15 caracteres. |
-| `Attribute imageUrl must be a string with a maximum of 255 characters` | `imageUrl` no es string o excede 255 caracteres. |
-| `One or more cards do not have an associated template` | Alguna `cardId` referenciada no tiene template asignado. |
-| `One or more template slots do not belong to the template associated with the card` | Algún `templateSlotId` no pertenece al template de la card correspondiente. |
+`collector_app/src/attributes/attributes.controller.ts` · `collector_app/src/attributes/attributes.service.ts` · `collector_app/src/attributes/dto/createAttributes.dto.ts`.
 
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "One or more template slots do not belong to the template associated with the card"
-}
-```
-
-### Conflictos de unicidad
-
-Origen: PostgreSQL, `ERRCODE 23505`.
-
-<Warning>
-  **`DUPLICATE_VALUE`** — Se intentó asignar más de una vez el mismo slot a la misma card.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `The same template slot cannot be assigned more than once to the same card` | El payload contiene más de un atributo para la misma combinación `cardId + templateSlotId`. |
-| `One or more template slots are already assigned to the card` | El slot ya tiene un atributo creado para esa card en la base de datos. |
-
-```json DUPLICATE_VALUE
-{
-  "status": "error",
-  "code": "DUPLICATE_VALUE",
-  "message": "One or more template slots are already assigned to the card"
-}
-```
-
-### Recursos inexistentes
-
-Origen: PostgreSQL, `ERRCODE P0002`.
-
-<Warning>
-  **`NO_DATA_FOUND`** — Alguna card referenciada no existe.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `One or more cards do not exist` | Algún `cardId` enviado no corresponde a una card existente. |
-
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "One or more cards do not exist"
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Batch multi-card:** un mismo request puede crear atributos para varias cards a la vez. Cada elemento del arreglo indica su propia `cardId` y `templateSlotId`.
-- **Template vinculado a la card:** el template lo conoce la card; el `templateSlotId` de cada atributo debe pertenecer al template asociado a esa `cardId`. En caso contrario, el servicio devuelve `One or more template slots do not belong to the template associated with the card`.
-- **Unicidad por slot y card:** cada combinación `cardId + templateSlotId` debe ser única, tanto dentro del mismo request como respecto de los atributos ya persistidos.
-- **Valor tipado por `dataType`:** `value` viaja siempre como string, pero se valida según `dataType` (`INTEGER`, `DECIMAL`, `BOOLEAN`, `TEXT`).
-- **Campos opcionales:** `label` (hasta 15 caracteres) e `imageUrl` (hasta 255 caracteres) admiten `null`.
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

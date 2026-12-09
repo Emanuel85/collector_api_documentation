@@ -1,135 +1,40 @@
 ---
-title: "FindAll"
-sidebarTitle: "FindAll"
-description: "Retorna todas las configuraciones base asociadas a los tipos de collector."
+title: "Listar configuración por tipo"
+description: "Lista los indicadores de configuración por tipo de collector."
 ---
 
-## Endpoint
+En KiVo, esta operación lista los indicadores de configuración por tipo de collector.
 
 ```http
 GET /collector-type-config
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve **todas las configuraciones base** definidas en el sistema para los distintos tipos de collector. Cada registro indica qué capacidades (trade, gift, pack, marketplace) están habilitadas para su tipo asociado.
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
-<Info>
-  La carga de estas configuraciones se realiza directamente en base de datos. **No** existen endpoints para crearlas, actualizarlas ni eliminarlas.
-</Info>
+No recibe body.
 
-## Responsabilidades y alcance
+## Respuesta
 
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve el listado completo de configuraciones base junto con el `collector_type` referenciado por cada una.
-  </Card>
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, collector_type JSONB, config JSONB `.
 
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. No expone datos operativos de los collectors que utilizan estas configuraciones.
-  </Card>
-</CardGroup>
+## Errores y tratamiento
 
-**Puede modificar:** sin modificaciones (solo lectura).
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-**Restricciones:** sin restricciones de acceso.
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-## Respuestas
+## Referencia técnica breve
 
-<ResponseField name="200 Success" type="OK">
-  Retorna el listado de configuraciones correctamente.
-</ResponseField>
+- `fn_findall_collector_type_config`
+  - Recibe: sin parámetros.
+  - Devuelve: `TABLE( id INT, collector_type JSONB, config JSONB )`.
 
-### Estructura de la respuesta
+## Fuentes de contraste
 
-La respuesta es un arreglo plano de configuraciones.
+`collector_app/src/collector_type_config/collector_type_config.controller.ts` · `collector_app/src/collector_type_config/collector_type_config.service.ts`.
 
-<ResponseField name="id" type="number">
-  Identificador de la configuración (`id_collector_type_config`). **No confundir** con el `id` del `collector_type`.
-</ResponseField>
-
-<ResponseField name="collector_type" type="object">
-  Tipo de collector al que aplica la configuración.
-
-  <Expandable title="Propiedades del tipo">
-    <ResponseField name="id" type="number">
-      Identificador del tipo.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del tipo (`INSTITUTIONAL`, `COMMUNITY` o `COMPETITIVE`).
-    </ResponseField>
-
-    <ResponseField name="description" type="string">
-      Descripción del tipo.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-<ResponseField name="config" type="object">
-  Capacidades habilitadas para el tipo.
-
-  <Expandable title="Propiedades de config">
-    <ResponseField name="tradeEnabled" type="boolean">
-      Habilita el intercambio entre usuarios.
-    </ResponseField>
-
-    <ResponseField name="giftEnabled" type="boolean">
-      Habilita el envío de regalos.
-    </ResponseField>
-
-    <ResponseField name="packEnabled" type="boolean">
-      Habilita la mecánica de sobres/packs.
-    </ResponseField>
-
-    <ResponseField name="marketplaceEnabled" type="boolean">
-      Habilita la operatoria en el marketplace.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-[
-  {
-    "id": 1,
-    "collector_type": {
-      "id": 1,
-      "name": "INSTITUTIONAL",
-      "description": "Collector creado por una institución, marca, club, escuela, empresa u organización."
-    },
-    "config": {
-      "tradeEnabled": true,
-      "giftEnabled": true,
-      "packEnabled": true,
-      "marketplaceEnabled": false
-    }
-  },
-  {
-    "id": 2,
-    "collector_type": {
-      "id": 2,
-      "name": "COMMUNITY",
-      "description": "Collector estándar creado por usuarios o creadores para compartir y coleccionar dentro de la comunidad."
-    },
-    "config": {
-      "tradeEnabled": true,
-      "giftEnabled": true,
-      "packEnabled": true,
-      "marketplaceEnabled": true
-    }
-  }
-]
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Catálogo cerrado:** las configuraciones se cargan desde base de datos. No existen endpoints para crear, actualizar o eliminar registros.
-- **Sin validaciones explícitas:** `fn_findall_collector_type_config` no recibe parámetros y no define errores mediante `RAISE EXCEPTION`.
-- **Identidad de la configuración:** el `id` devuelto corresponde a `id_collector_type_config` y **no** es equivalente al `id` del `collector_type` asociado.
-- **Alcance de datos:** la respuesta expone únicamente la configuración y el tipo referenciado. No incluye collectors ni datos operativos.
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

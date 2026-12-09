@@ -1,0 +1,43 @@
+---
+title: "Consultar mis sesiones"
+description: "Consulta las sesiones del titular y distingue la sesión desde la que consulta."
+---
+
+En KiVo, esta operación consulta las sesiones del titular y distingue la sesión desde la que consulta.
+
+```http
+GET /player/me/sessions
+```
+
+## Acceso
+
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** `status`, `message` y `data` como arreglo de sesiones. Los campos de cada sesión son los declarados en la referencia breve. No devuelve hashes ni Refresh Tokens.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_findall_player_sessions`
+  - Recibe: `p_fk_player INT`, `p_current_session_id INT`.
+  - Devuelve: `TABLE ( id_player_session INT, device_name VARCHAR, platform VARCHAR, expires_at TIMESTAMPTZ, last_used_at TIMESTAMPTZ, created_at TIMESTAMPTZ, is_current BOOLEAN )`.
+
+## Fuentes de contraste
+
+`collector_app/src/player/player.controller.ts` · `collector_app/src/player/player.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

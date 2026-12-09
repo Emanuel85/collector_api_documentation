@@ -1,177 +1,78 @@
 ---
-title: "Update"
-sidebarTitle: "Update"
-description: "Actualiza parcialmente los datos de un player. Devuelve solo los campos modificados."
+title: "Actualizar jugadores"
+description: "Modifica el perfil exclusivamente del titular autenticado; rechaza editar otro jugador."
 ---
 
-## Endpoint
+En KiVo, esta operación modifica el perfil exclusivamente del titular autenticado; rechaza editar otro jugador.
 
 ```http
-PATCH /player/:id
+PATCH /player/:playerId
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **actualizar parcialmente** los datos de un player: `playerName`, `name`, `lastName` y `avatar`. La respuesta expone únicamente los campos efectivamente modificados.
-
-<Info>
-  El `email`, el `playerTag` y el `playerDisplay` no pueden modificarse desde este endpoint.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Valida los campos enviados y actualiza únicamente los que se incluyan en el body.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica `email`, `playerTag` ni `playerDisplay`. No admite update vacío ni cambios que no representen una modificación real.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** los campos `playerName`, `name`, `lastName` y `avatar` del player referenciado.
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="id" type="number" required>
-  Identificador único del player a actualizar.
-</ParamField>
+| Parámetro | Descripción |
+| --- | --- |
+| `playerId` | Identificador del recurso indicado en la ruta. |
 
 ## Cuerpo de la solicitud
 
-Se debe incluir al menos uno de los siguientes campos. Los campos omitidos conservan su valor actual.
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `playerName` | `string` | No | Nombre público del jugador. Texto; Longitud máxima 20 |
+| `name` | `string` | No | Nombre del recurso o dato personal según esta operación. Texto; Longitud máxima 25 |
+| `lastName` | `string` | No | Apellido; este contrato utiliza lastName. Texto; Longitud máxima 25 |
+| `avatar` | `string` | No | Referencia de la imagen de perfil. Texto; Longitud máxima 255 |
+| `banner` | `string` | No | Referencia del banner del jugador. Texto; Longitud máxima 255 |
+| `background` | `string` | No | Referencia de la imagen de fondo del jugador. Texto; Longitud máxima 255 |
 
-<ParamField body="playerName" type="string">
-  Nuevo nombre público del player. No puede estar vacío ni superar los 20 caracteres.
-</ParamField>
-
-<ParamField body="name" type="string">
-  Nuevo nombre real del player. No puede estar vacío ni superar los 25 caracteres.
-</ParamField>
-
-<ParamField body="lastName" type="string">
-  Nuevo apellido del player. No puede estar vacío ni superar los 25 caracteres.
-</ParamField>
-
-<ParamField body="avatar" type="string">
-  Nuevo avatar del player. No puede estar vacío ni superar los 255 caracteres.
-</ParamField>
-
-### Ejemplo de request
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
 ```json
 {
-  "playerName": "Bata",
-  "avatar": "nuevo-avatar.png"
+  "playerName": "JugadorDemo"
 }
 ```
 
-## Respuestas
+## Respuesta
 
-<ResponseField name="200 Success" type="OK">
-  El player fue actualizado correctamente. La respuesta expone únicamente los campos modificados.
-</ResponseField>
+**HTTP 200.** `status`, `message` y **`update_fields`**. Esta operación no usa `data` para informar los cambios.
 
-### Estructura de la respuesta
+## Condiciones para integrar
 
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
+- Solo puede editarse el perfil del titular autenticado.
+- El service procesa `playerName`, `name`, `lastName`, `avatar`, `banner` y `background`. Aunque email existe en el DTO heredado, no se envía al procedimiento de actualización: no usar este endpoint para cambiarlo.
+- No se admite elegir manualmente `playerTag`; no aparece en el DTO.
+- Subir las nuevas imágenes antes de guardar la referencia; omitir una imagen conserva la actual.
 
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
+## Errores y tratamiento
 
-<ResponseField name="data" type="object">
-  Contiene únicamente los campos efectivamente modificados. Los campos que no cambiaron **no** se incluyen en la respuesta.
-</ResponseField>
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-### Ejemplo de respuesta
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-```json 200 OK
-{
-  "status": "success",
-  "data": {
-    "avatar": "nuevo-avatar.png"
-  },
-  "message": "Player updated successfully"
-}
-```
+## Referencia técnica breve
 
-## Errores
+- `fn_getplayer_by_id`
+  - Recibe: `p_id INTEGER`.
+  - Devuelve: `JSONB`.
+- `sp_updateplayer`
+  - Recibe: `p_id_player INT`, `p_player_name VARCHAR`, `p_name VARCHAR`, `p_lastname VARCHAR`, `p_avatar VARCHAR`, `p_banner VARCHAR`, `p_background VARCHAR`.
+  - Devuelve: `OUT p_changes JSONB`.
 
-Todos los errores comparten la misma estructura:
+## Fuentes de contraste
 
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
+`collector_app/src/player/player.controller.ts` · `collector_app/src/player/player.service.ts` · `collector_app/src/player/dto/update-player.dto.ts`.
 
-### Validaciones del payload
-
-Origen: PostgreSQL, `ERRCODE 22023`.
-
-<Warning>
-  **`INVALID_DATA`** — El payload o el `id` no cumplen con las reglas de validación del servicio.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `Player id is required` | Falta el parámetro `id` en la ruta. |
-| `Player id must be greater than zero` | `id` no es un entero positivo. |
-| `No fields to update` | El body no incluye ningún campo modificable. |
-| `Player name cannot be empty` | Se envió `playerName` con valor vacío. |
-| `Player name cannot exceed 20 characters` | `playerName` supera el límite de longitud. |
-| `Name cannot be empty` | Se envió `name` con valor vacío. |
-| `Name cannot exceed 25 characters` | `name` supera el límite de longitud. |
-| `Lastname cannot be empty` | Se envió `lastName` con valor vacío. |
-| `Lastname cannot exceed 25 characters` | `lastName` supera el límite de longitud. |
-| `Avatar cannot be empty` | Se envió `avatar` con valor vacío. |
-| `Avatar cannot exceed 255 characters` | `avatar` supera el límite de longitud. |
-| `No changes detected` | Los valores enviados coinciden con los actuales. |
-
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "Player name cannot exceed 20 characters"
-}
-```
-
-### Recurso inexistente
-
-Origen: PostgreSQL, `ERRCODE P0002`.
-
-<Warning>
-  **`NO_DATA_FOUND`** — El player referenciado no existe.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `Player not found` | El `id` indicado no corresponde a ningún player existente. |
-
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Player not found"
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Actualización parcial:** el request solo debe incluir los campos a modificar. Los campos omitidos conservan su valor actual.
-- **Alcance acotado:** solo se pueden modificar `playerName`, `name`, `lastName` y `avatar`. El `email`, el `playerTag` y el `playerDisplay` no son editables desde este endpoint.
-- **Longitudes máximas:** `playerName` ≤ 20, `name` ≤ 25, `lastName` ≤ 25, `avatar` ≤ 255. Estos límites de update son más estrictos que los de creación para `playerName`.
-- **Detección de cambios:** si los valores enviados coinciden con los actuales, el servicio responde `No changes detected`.
-- **Respuesta acotada:** `data` incluye únicamente los campos efectivamente modificados; para leer el player completo usar [FindOne](/api-reference/players/find-one).
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -1,219 +1,77 @@
 ---
-title: "Create"
-sidebarTitle: "Create"
-description: "Crea un nuevo collector (álbum) asociado a un tipo de collector y sus categorías."
+title: "Crear colecciones"
+description: "Crea un collector para el titular en estado inicial DRAFT."
 ---
 
-## Endpoint
+En KiVo, esta operación crea un collector para el titular en estado inicial DRAFT.
 
 ```http
-POST /collectors
+POST /collector
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **crear un nuevo collector**, asociándolo a una o más categorías y a un **tipo de collector** (`collectorTypeId`) que define automáticamente las rarezas aplicables al mismo.
-
-<Info>
-  Las rarezas del collector **ya no se definen desde este endpoint**. Se derivan del `collectorTypeId` elegido. Los tipos disponibles son:
-
-  - `1` — **INSTITUTIONAL**
-  - `2` — **COMMUNITY**
-  - `3` — **COMPETITIVE**
-
-  Cada tipo tiene su propia configuración de rarezas y `dropRate`. La tabla `rarities` sigue siendo la **fuente de la verdad** de las rarezas para todos los collectors existentes.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Persiste un nuevo collector junto con sus categorías, aplicando el tipo de collector indicado (que determina sus rarezas) y quedando en estado inicial `DRAFT`.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No define rarezas personalizadas ni permite modificar el `dropRate` del tipo elegido. No genera cartas ni contenido derivado. No maneja transiciones de ciclo de vida (`PUBLISH`, `ARCHIVE`, `DISABLE`).
-  </Card>
-</CardGroup>
-
-**Puede modificar:** crea un registro en `collectors` y sus relaciones con `categories` y `rarities` (según el tipo).
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
 
 ## Cuerpo de la solicitud
 
-<ParamField body="name" type="string" required>
-  Nombre del collector. Máximo 40 caracteres.
-</ParamField>
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `name` | `string` | Sí | Nombre del recurso o dato personal según esta operación. Texto; Longitud máxima 40 |
+| `description` | `string` | Sí | Descripción del recurso o de la actualización. Texto; Longitud máxima 255 |
+| `totalCards` | `number` | Sí | Número |
+| `categories_id` | `number[]` | Sí | Arreglo; Entero &#123; each: true &#125; |
+| `imageUrl` | `string` | Sí | Key o referencia de imagen según el contrato del recurso. Texto; Longitud máxima 255 |
+| `backImageUrl` | `string` | Sí | Referencia del dorso. Texto; Longitud máxima 255 |
+| `collectorTypeId` | `number` | Sí | Entero; Mínimo 1 |
+| `visibility` | `'PUBLIC' o 'PRIVATE' o null` | No | Texto; Valores admitidos ['PUBLIC', 'PRIVATE'] |
 
-<ParamField body="description" type="string">
-  Descripción del collector. Máximo 255 caracteres.
-</ParamField>
-
-<ParamField body="totalCards" type="number" required>
-  Cantidad total de cartas que compondrán el collector. Debe estar entre **5 y 100**.
-</ParamField>
-
-<ParamField body="imageUrl" type="string" required>
-  URL o nombre de archivo de la imagen representativa. Máximo 255 caracteres.
-</ParamField>
-
-<ParamField body="categories_id" type="number[]" required>
-  Arreglo de IDs de categorías a asociar. Debe contener al menos un elemento, todos mayores a cero y sin duplicados.
-</ParamField>
-
-<ParamField body="collectorTypeId" type="number" required>
-  Tipo de collector. Determina automáticamente el set de rarezas y sus `dropRate`.
-
-  Valores admitidos:
-
-  - `1` — INSTITUTIONAL
-  - `2` — COMMUNITY
-  - `3` — COMPETITIVE
-</ParamField>
-
-<ParamField body="visibility" default="PRIVATE" type="string">
-  Visibilidad del collector. Valores admitidos: `PRIVATE`, `PUBLIC`.
-
-  Campo **opcional**: si no se envía, la base lo define como `PRIVATE` por defecto.
-</ParamField>
-
-### Ejemplo de request
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
 ```json
 {
-  "name": "Collector Prueba A1",
-  "description": "Primer collector con sistema de rareza y tipos creado",
-  "totalCards": 35,
-  "imageUrl": "digimon.png",
-  "categories_id": [1, 2],
-  "collectorTypeId": 2,
-  "visibility": "PRIVATE"
+  "name": "Nombre de ejemplo",
+  "description": "Descripción de ejemplo",
+  "totalCards": 5,
+  "categories_id": [
+    1
+  ],
+  "imageUrl": "cards/front/00000000-0000-4000-8000-000000000001.webp",
+  "backImageUrl": "collectors/card-back/00000000-0000-4000-8000-000000000002.webp",
+  "collectorTypeId": 1
 }
 ```
 
-## Respuestas
+## Respuesta
 
-<ResponseField name="200 Success" type="OK">
-  El collector se creó correctamente en estado inicial `DRAFT`.
-</ResponseField>
+**HTTP 201.** `status`, `message` y `data` transformado por CollectorEntity con `id` y `name` de la colección creada.
 
-### Estructura de la respuesta
+## Condiciones para integrar
 
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
+- La colección comienza en DRAFT. Su creación no equivale a publicarla.
+- El alta exige un total de Cards de al menos cinco. Los recursos referenciados deben existir en el ambiente.
 
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
+## Errores y tratamiento
 
-<ResponseField name="data" type="object">
-  Datos mínimos del collector recién creado.
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-  <Expandable title="Propiedades">
-    <ResponseField name="id" type="number">
-      Identificador único asignado al nuevo collector.
-    </ResponseField>
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-    <ResponseField name="name" type="string">
-      Nombre del collector creado.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
+## Referencia técnica breve
 
-### Ejemplo de respuesta
+- `sp_createcollector`
+  - Recibe: `p_name VARCHAR(40)`, `p_description VARCHAR(255)`, `p_total_card INT`, `p_image_url VARCHAR(255)`, `p_back_image_url VARCHAR(255)`, `p_categories_id INT[]`, `p_collector_type_id INT`, `p_visibility VARCHAR(10)`, `p_owner_player_id INT`.
+  - Devuelve: `OUT p_id INT; OUT p_collector_name VARCHAR(40)`.
 
-```json 200 OK
-{
-  "status": "success",
-  "data": {
-    "id": 25,
-    "name": "Collector Prueba A2"
-  },
-  "message": "Collector created successfully"
-}
-```
+## Fuentes de contraste
 
-## Errores
+`collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts` · `collector_app/src/collector/dto/create-collector.dto.ts`.
 
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Validaciones del payload
-
-Origen: PostgreSQL, `ERRCODE 22023`.
-
-<Warning>
-  **`INVALID_DATA`** — El payload no cumple con alguna de las reglas de validación del servicio.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `Collector name is required` | Falta el campo `name`. |
-| `Collector name cannot exceed 40 characters` | `name` supera los 40 caracteres. |
-| `Collector description cannot exceed 255 characters` | `description` supera los 255 caracteres. |
-| `totalCards is required` | Falta el campo `totalCards`. |
-| `totalCards must be between 5 and 100` | `totalCards` fuera del rango permitido. |
-| `Collector imageUrl is required` | Falta el campo `imageUrl`. |
-| `Collector imageUrl cannot exceed 255 characters` | `imageUrl` supera los 255 caracteres. |
-| `Collector type id is required` | Falta el campo `collectorTypeId`. |
-| `Collector type id must be greater than zero` | `collectorTypeId` no es un entero positivo. |
-| `Collector type does not have rarity configuration` | El tipo de collector referenciado no tiene rarezas configuradas. |
-| `Collector type rarity drop rates must sum exactly 100` | La configuración de rarezas del tipo no suma exactamente 100 en sus `dropRate`. |
-| `Visibility must be PUBLIC or PRIVATE` | `visibility` contiene un valor distinto de `PUBLIC` o `PRIVATE`. |
-| `At least one category is required` | `categories_id` vacío o ausente. |
-| `Category ids must be greater than zero` | Algún ID de categoría es `<= 0`. |
-| `Duplicate categories are not allowed` | Hay IDs de categoría repetidos. |
-
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "Collector type does not have rarity configuration"
-}
-```
-
-### Recursos inexistentes
-
-Origen: PostgreSQL, `ERRCODE P0002`.
-
-<Warning>
-  **`NO_DATA_FOUND`** — Alguno de los recursos referenciados en el payload o la configuración inicial no existe.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `DRAFT collector status configuration not found` | No se encontró la configuración del estado inicial `DRAFT` en el sistema. |
-| `Collector type not found` | El `collectorTypeId` indicado no corresponde a ningún tipo existente. |
-| `One or more categories do not exist` | Uno o más IDs de `categories_id` no existen en la base. |
-
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Collector type not found"
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Rarezas por tipo de collector:** las rarezas del collector se derivan del `collectorTypeId` seleccionado y **no se envían en el request**. Los tipos disponibles son `INSTITUTIONAL`, `COMMUNITY` y `COMPETITIVE`, cada uno con su propio set de rarezas y `dropRate`. La tabla `rarities` sigue siendo la fuente de la verdad para todos los collectors.
-- **Suma de `dropRate`:** el servicio valida que las rarezas del tipo elegido sumen exactamente `100`. Si no es así, rechaza la operación.
-- **Visibilidad opcional:** el campo `visibility` es opcional. Si no se envía, la base asigna `PRIVATE` por defecto. Los valores admitidos son `PUBLIC` y `PRIVATE`.
-- **Estado inicial `DRAFT`:** todo collector se crea en estado `DRAFT`. El ciclo de vida (`DRAFT` → `PUBLISH` → `ARCHIVE`/`RESTORE` o `DISABLE`/`ENABLE`) se gestiona desde endpoints específicos y no viaja en este request. El servicio requiere que la configuración del estado `DRAFT` exista en el sistema; su ausencia produce `NO_DATA_FOUND`.
-- **Nombres duplicados:** actualmente se permiten collectors con el mismo `name`. No se aplica restricción de unicidad sobre este campo.
-- **Rango de cartas:** `totalCards` debe estar entre **5 (mínimo)** y **100 (máximo)**, ambos inclusive.
-- **Categorías:** se requiere al menos una categoría válida, sin duplicados y con IDs positivos. Las categorías referenciadas deben existir previamente.
-- **Validaciones en base de datos:** las reglas se aplican a nivel PostgreSQL (`ERRCODE 22023` para datos inválidos, `ERRCODE P0002` para recursos inexistentes), por lo que los mensajes de error provienen directamente de la capa de persistencia.
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

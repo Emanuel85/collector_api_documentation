@@ -1,0 +1,71 @@
+---
+title: "Guardar canal"
+description: "Crea o actualiza canal, pista y selección predeterminada mediante sp_save_release_channel."
+---
+
+En KiVo, esta operación crea o actualiza canal, pista y selección predeterminada mediante sp_save_release_channel.
+
+```http
+PUT /release/channels/:code
+```
+
+## Acceso
+
+Sesión KiVo vigente y permiso SuperAdmin. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `code` | Identificador del recurso indicado en la ruta. |
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `platform` | `string` | Sí | Plataforma del cliente. Respetar las mayúsculas admitidas por esta operación. Texto |
+| `googlePlayTrack` | `string` | Sí | Pista de Google Play asociada al canal. Texto |
+| `isDefault` | `boolean` | Sí | Selecciona el canal predeterminado de la plataforma. Booleano |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "platform": "ANDROID",
+  "googlePlayTrack": "<PISTA_GOOGLE_PLAY>",
+  "isDefault": false
+}
+```
+
+## Respuesta
+
+**HTTP 200.** `status` y `data` con el canal guardado: `code`, `platform`, `googlePlayTrack` e `isDefault`.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 403 | RELEASE_ACCESS_DENIED | Superadmin permission is required |
+| 409 | RELEASE_CHANNEL_MAPPING_IN_USE | Channel platform and track cannot change after registering builds |
+| 409 | RELEASE_DEFAULT_CHANNEL_REQUIRED | A default release channel is required |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_save_release_channel`
+  - Recibe: `p_actor_player_id INTEGER`, `p_session_id INTEGER`, `p_code VARCHAR`, `p_platform VARCHAR`, `p_google_play_track VARCHAR`, `p_is_default BOOLEAN`.
+  - Devuelve: `OUT p_result JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts` · `collector_app/src/release/dto/release.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

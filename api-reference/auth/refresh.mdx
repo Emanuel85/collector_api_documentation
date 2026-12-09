@@ -1,0 +1,57 @@
+---
+title: "Renovar la sesión"
+description: "Renueva el acceso y rota el hash del Refresh Token de la misma sesión; no crea otra sesión."
+---
+
+En KiVo, esta operación renueva el acceso y rota el hash del Refresh Token de la misma sesión; no crea otra sesión.
+
+```http
+POST /auth/refresh
+```
+
+## Acceso
+
+No exige una sesión KiVo previa; sí la credencial específica indicada en el body. Ver [autenticación y permisos](/guides/authentication).
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `refreshToken` | `string` | Sí | Refresh Token de la sesión que se renueva. Texto; No vacío |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "refreshToken": "<REFRESH_TOKEN>"
+}
+```
+
+## Respuesta
+
+**HTTP 201.** `status`, `message` y `data` con `accessToken` y `refreshToken` nuevos. Conservar el nuevo refresh token para la siguiente renovación.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 401 | Identidad o credencial inválida | Google, onboarding o renovación rechazados según el flujo. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_rotate_player_session`
+  - Recibe: `p_id_player_session INT`, `p_fk_player INT`, `p_current_refresh_token_hash VARCHAR`, `p_new_refresh_token_hash VARCHAR`.
+  - Devuelve: `OUT p_last_used_at TIMESTAMPTZ; OUT p_updated_at TIMESTAMPTZ`.
+
+## Fuentes de contraste
+
+`collector_app/src/auth/auth.controller.ts` · `collector_app/src/auth/auth.service.ts` · `collector_app/src/auth/dto/refresh-auth.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

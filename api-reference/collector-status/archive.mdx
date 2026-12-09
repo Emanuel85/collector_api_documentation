@@ -1,160 +1,55 @@
 ---
-title: "Archive"
-sidebarTitle: "Archive"
-description: "Archiva un collector publicado sin eliminar su información asociada."
+title: "Archivar colección colecciones"
+description: "Archiva el collector según su estado actual."
 ---
 
-## Endpoint
+En KiVo, esta operación archiva el collector según su estado actual.
 
 ```http
 POST /collector/:collectorId/archive
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **archivar** un collector, transicionándolo al estado `ARCHIVED`. La operación es una decisión del usuario para retirar temporal o permanentemente un collector, sin eliminar información, progreso, cartas, inventarios ni configuraciones asociadas.
-
-<Info>
-  Solo un collector en estado `PUBLISHED` puede pasar a `ARCHIVED`. Para revertir la operación se utiliza [Restore](/api-reference/collector-status/restore).
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Cambia el estado del collector a `ARCHIVED` preservando toda la información asociada.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No elimina cartas, inventarios, categorías ni configuraciones. No permite archivar desde estados distintos de `PUBLISHED`.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** el `status` del collector referenciado.
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="collectorId" type="number" required>
-  Identificador único del collector a archivar.
-</ParamField>
-
-## Cuerpo de la solicitud
-
-Este endpoint no acepta body.
-
-## Respuestas
-
-<ResponseField name="200 Success" type="OK">
-  El collector fue archivado correctamente.
-</ResponseField>
-
-### Estructura de la respuesta
-
-<ResponseField name="collector" type="object">
-  Datos básicos del collector archivado.
-
-  <Expandable title="Propiedades del collector">
-    <ResponseField name="id" type="number">
-      Identificador del collector.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del collector.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-<ResponseField name="status" type="object">
-  Estado final del collector tras la transición.
-
-  <Expandable title="Propiedades del estado">
-    <ResponseField name="id" type="number">
-      Identificador del estado.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del estado. Valor esperado: `ARCHIVED`.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "collector": { "id": 20, "name": "Pokemon" },
-  "status": { "id": 3, "name": "ARCHIVED" }
-}
-```
-
-## Errores
-
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Validaciones del servicio
-
-Origen: PostgreSQL, `ERRCODE 22023`.
-
-<Warning>
-  **`INVALID_DATA`** — El collector no puede archivarse en su estado actual.
-</Warning>
-
-| `message` | Motivo |
+| Parámetro | Descripción |
 | --- | --- |
-| `Collector id is required` | Falta el parámetro `collectorId` en la ruta. |
-| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
-| `Collector is already archived` | El collector ya se encuentra en estado `ARCHIVED`. |
-| `Draft collectors cannot be archived` | Un collector en `DRAFT` no puede pasar directamente a `ARCHIVED`. |
-| `Disabled collectors cannot be archived by the user` | Los collectors en `DISABLED` no pueden ser archivados por el usuario. |
-| `Collector cannot be archived from its current status` | El estado actual del collector no admite la transición a `ARCHIVED`. |
+| `collectorId` | Identificador de la colección. |
 
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "Draft collectors cannot be archived"
-}
-```
+No necesita body para esta operación.
 
-### Recursos inexistentes
+## Respuesta
 
-Origen: PostgreSQL, `ERRCODE P0002`.
+**HTTP 201.** El service construye status y message de éxito, pero intenta leer p_publish mientras el archivo del procedimiento declara p_archive. Por esa diferencia no se puede prometer un objeto data en la respuesta actual.
 
-<Warning>
-  **`NO_DATA_FOUND`** — El collector referenciado no existe o falta la configuración del estado `ARCHIVED`.
-</Warning>
+## Condiciones para integrar
 
-| `message` | Motivo |
-| --- | --- |
-| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
-| `ARCHIVED collector status configuration not found` | No se encontró la configuración del estado `ARCHIVED` en el sistema. |
+- Incompatibilidad detectada entre la salida declarada y la lectura del service. Debe revisarla backend; no se corrigió código durante esta tarea.
 
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Collector not found"
-}
-```
+## Errores y tratamiento
 
-## Consideraciones del servicio
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-- **Transición única desde `PUBLISHED`:** solo los collectors en `PUBLISHED` pueden ser archivados. Cualquier otro estado (`DRAFT`, `DISABLED`, `ARCHIVED`) genera error.
-- **Preservación de datos:** archivar no elimina información del collector: cartas, inventarios, categorías y configuraciones se conservan tal como estaban.
-- **Reversible:** un collector archivado puede volver a `PUBLISHED` mediante [Restore](/api-reference/collector-status/restore), que revalida los requisitos de publicación.
-- **Acción del usuario:** archivar es una decisión propia del usuario. No debe confundirse con [Disable](/api-reference/collector-status/disable), que es una operación administrativa.
-- **Sin body:** el endpoint no recibe payload.
+## Referencia técnica breve
+
+- `sp_archive_collector`
+  - Recibe: `p_id_collector INT`.
+  - Devuelve: `OUT p_archive JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

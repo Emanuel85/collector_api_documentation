@@ -1,0 +1,67 @@
+---
+title: "Solicitar una operación de cuenta"
+description: "Solicita una operación de cuenta y coordina el correo de confirmación."
+---
+
+En KiVo, esta operación solicita una operación de cuenta y coordina el correo de confirmación.
+
+```http
+POST /player/me/account/requests
+```
+
+## Acceso
+
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `operation` | `AccountRequestOperation` | Sí | DISABLE, DELETE_PARTIAL o DELETE_TOTAL. Texto; Valores admitidos ACCOUNT_REQUEST_OPERATIONS |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "operation": "DISABLE"
+}
+```
+
+## Respuesta
+
+**HTTP 201 al crear la solicitud; el coordinador también contempla 200 si ya quedó confirmada.** `status`, `message` y `data` con `requestId`, `operation`, `requestStatus` y `expiresAt`. El resultado normal es una solicitud PENDING, todavía sin ejecutar la operación.
+
+## Condiciones para integrar
+
+- El enlace de confirmación tiene vigencia de diez minutos.
+- Una solicitud pendiente impide crear otra incompatible mientras siga vigente.
+- La operación se confirma desde el correo; este servicio no es la confirmación.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 409 | ACCOUNT_REQUEST_PENDING | An account request is already pending |
+| 409 | ACCOUNT_REACTIVATION_NOT_ALLOWED | Account reactivation is not allowed |
+| 409 | ACCOUNT_REACTIVATION_WAIT | Account reactivation is temporarily unavailable |
+| 503 | ACCOUNT_CONFIRMATION_SEND_FAILED | El proveedor no confirmó la aceptación del correo. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_create_player_account_request`
+  - Recibe: `p_player_id INTEGER`, `p_operation VARCHAR`, `p_confirmation_token_hash VARCHAR`.
+  - Devuelve: `OUT p_request_id INTEGER; OUT p_expires_at TIMESTAMPTZ`.
+
+## Fuentes de contraste
+
+`collector_app/src/player/player.controller.ts` · `collector_app/src/player-account/player-account.service.ts` · `collector_app/src/player-account/dto/create-player-account-request.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

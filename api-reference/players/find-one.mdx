@@ -1,162 +1,73 @@
 ---
-title: "FindOne"
-sidebarTitle: "FindOne"
-description: "Retorna un player específico por su ID con su playerDisplay derivado."
+title: "Consultar jugadores"
+description: "Consulta el perfil público mediante fn_get_public_player_by_id."
 ---
 
-## Endpoint
+En KiVo, esta operación consulta el perfil público mediante fn_get_public_player_by_id.
 
 ```http
-GET /player/:id
+GET /player/:playerId
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve **un player específico** identificado por su `id`, junto con su `playerDisplay` (identificador visible construido a partir de `playerName` y `playerTag`).
-
-<Info>
-  A diferencia de [FindAll](/api-reference/players/find-all), esta respuesta se expone en `camelCase` (`playerName`, `playerTag`, `playerDisplay`).
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve un player puntual con sus datos básicos y `playerDisplay`.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. No incluye collectors, inventarios ni datos operativos.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** sin modificaciones (solo lectura).
-
-**Restricciones:** sin restricciones de acceso.
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="id" type="number" required>
-  Identificador único del player a consultar.
-</ParamField>
+| Parámetro | Descripción |
+| --- | --- |
+| `playerId` | Identificador del recurso indicado en la ruta. |
 
-## Respuestas
+No recibe body.
 
-<ResponseField name="200 Success" type="OK">
-  Retorna el player solicitado.
-</ResponseField>
+## Respuesta
 
-### Estructura de la respuesta
+**HTTP 200.** `status`, `message` y `data`. Para ACTIVE: `accountStatus`, `playerName`, `playerTag`, `playerDisplay`, `avatar`, `banner`, `background` y `registeredYear`. Para otro estado devuelve únicamente `accountStatus`.
 
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
+Ejemplo de forma de respuesta con valores ficticios:
 
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
-
-<ResponseField name="data" type="object">
-  Objeto player.
-
-  <Expandable title="Propiedades del player">
-    <ResponseField name="id" type="number">
-      Identificador único del player.
-    </ResponseField>
-
-    <ResponseField name="playerName" type="string">
-      Nombre público del player.
-    </ResponseField>
-
-    <ResponseField name="playerTag" type="number">
-      Tag numérico asignado dentro del `playerName`.
-    </ResponseField>
-
-    <ResponseField name="playerDisplay" type="string">
-      Identificador visible con formato `playerName#0000`.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre real del player.
-    </ResponseField>
-
-    <ResponseField name="lastName" type="string">
-      Apellido del player.
-    </ResponseField>
-
-    <ResponseField name="email" type="string">
-      Correo electrónico del player.
-    </ResponseField>
-
-    <ResponseField name="avatar" type="string">
-      URL o nombre de archivo del avatar.
-    </ResponseField>
-
-    <ResponseField name="create_at" type="string (ISO 8601)">
-      Fecha de creación del player.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
+```json
 {
   "status": "success",
   "data": {
-    "id": 1,
-    "name": "Cristian",
-    "email": "mail@mail.com",
-    "avatar": "https://example1.com/image.jpg",
-    "lastName": "Orona23",
-    "create_at": "2026-07-29T03:42:57.585274",
+    "accountStatus": "ACTIVE",
+    "playerName": "JugadorDemo",
     "playerTag": 1,
-    "playerName": "ElChochinot22e",
-    "playerDisplay": "ElChochinot22e#0001"
+    "playerDisplay": "JugadorDemo#0001",
+    "avatar": null,
+    "banner": null,
+    "background": null,
+    "registeredYear": 2026
   },
   "message": "Player found successfully."
 }
 ```
 
-## Errores
+## Condiciones para integrar
 
-Todos los errores comparten la misma estructura:
+- No devuelve email, nombre personal, apellido ni privilegios del usuario.
+- `registeredYear` es el año de registro; no es una fecha completa.
 
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
+## Errores y tratamiento
 
-### Recurso inexistente
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-Origen: PostgreSQL, `ERRCODE P0002`.
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-<Warning>
-  **`NO_DATA_FOUND`** — El player referenciado no existe.
-</Warning>
+## Referencia técnica breve
 
-| `message` | Motivo |
-| --- | --- |
-| `Player not found` | El `id` indicado no corresponde a ningún player existente. |
+- `fn_get_public_player_by_id`
+  - Recibe: `p_id INTEGER`.
+  - Devuelve: `JSONB`.
 
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Player not found"
-}
-```
+## Fuentes de contraste
 
-## Consideraciones del servicio
+`collector_app/src/player/player.controller.ts` · `collector_app/src/player/player.service.ts`.
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **`playerDisplay` derivado:** el identificador visible se construye combinando `playerName` y `playerTag` con padding de 4 dígitos, por ejemplo `Bata#0001`.
-- **Formato de nombres:** este endpoint expone el player en `camelCase`. El listado completo ([FindAll](/api-reference/players/find-all)) se devuelve en `snake_case`.
-- **Único error contemplado:** el servicio solo devuelve error cuando el player no existe (`NO_DATA_FOUND`).
-- **Alcance de datos:** la respuesta se limita a los datos básicos del player. No incluye collectors, inventarios ni datos operativos.
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -1,0 +1,38 @@
+---
+title: "Integrar Release y actualizaciones"
+description: "Separá consulta de compatibilidad, seguimiento de Google Play y configuración de actualización para app, web y automatizaciones internas."
+---
+
+Release permite conocer las versiones y decidir si una instalación de KiVo puede seguir operando. La política efectiva no se deduce de que el cambio sea PATCH, MINOR o MAJOR.
+
+## App
+
+[GET /release/check](/api-reference/release/check) es una de las primeras consultas al iniciar y la primera al recuperar el foco. Recibe platform, installedVersion, installedBuild y, opcionalmente, channelCode.
+
+| updatePolicy | Comportamiento esperado |
+| --- | --- |
+| NONE | Continuar. |
+| OPTIONAL | Ofrecer actualizar y permitir continuar. |
+| REQUIRED | Exigir actualizar antes de retomar operaciones. |
+
+updateMethod describe el flujo: FLEXIBLE, IMMEDIATE o null. storeUrl es el enlace que permite ir a Google Play cuando corresponda. La integración nativa debe comprobar la disponibilidad del flujo en la instalación.
+
+latestBuild y minimumRequiredBuild no son equivalentes: si la última es 21 y la mínima es 20, la 19 debe actualizar, la 20 puede continuar y la 21 cumple. Una publicación posterior no reinicia una fecha de obligatoriedad anterior. Una política opcional sin fecha no pasa a obligatoria por el mero transcurso de siete días.
+
+Si no se puede consultar el servicio, mostrar un mensaje informativo y permitir reintentar. No convertir ese error en una obligación de actualización ni borrar la sesión por ese motivo.
+
+## Administración web
+
+El SuperAdmin administra [canales](/api-reference/release/channels), registra [builds para seguimiento](/api-reference/release/register-build) y configura la actualización de una build confirmada. Consultar [seguimientos](/api-reference/release/builds) y [resumen](/api-reference/release/summary) para el dashboard.
+
+Los canales tienen configuración independiente desde el diseño inicial. El canal de KiVo se relaciona con una pista de Google Play; no equivale al ambiente de ejecución LOCAL, STAGING o PRODUCTION.
+
+La fecha requiredAt representa un instante con zona horaria, mostrado localmente al usuario. El SuperAdmin puede cambiar la configuración y quitar una obligatoriedad; la siguiente consulta de la app debe reflejarlo.
+
+## Seguimiento y automatización actuales
+
+El seguimiento usa TRACKING, COMMUNICATION_ERROR y COMPLETE en la misma propiedad status. Tras tres fallos consecutivos de comprobación se informa COMMUNICATION_ERROR y se continúa revisando cada cinco minutos. COMPLETE termina el seguimiento de esa build. Pueden coexistir varias builds pendientes.
+
+Las [rutas de automatización](/api-reference/automation/app-builds) agregadas en la implementación actual registran builds y políticas desde el pipeline. STAGING tiene un comportamiento específico de confirmación al registrar; LOCAL y PRODUCTION mantienen la comprobación posterior. La política puede quedar PENDING antes de activarse.
+
+Este comportamiento automático observado amplía el entregable funcional inicial de activación manual. La documentación distingue esa evolución sin modificar código ni afirmar que todas las configuraciones están desplegadas. Las credenciales técnicas no son el privilegio SuperAdmin de un jugador.

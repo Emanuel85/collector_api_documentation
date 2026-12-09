@@ -1,0 +1,73 @@
+---
+title: "Cambiar disponibilidad de Packs"
+description: "Activa o desactiva el lote de definiciones de Packs enviado."
+---
+
+En KiVo, esta operación activa o desactiva el lote de definiciones de Packs enviado.
+
+```http
+PATCH /pack/:collectorId/isActive
+```
+
+## Acceso
+
+Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `collectorId` | Identificador de la colección. |
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `packs` | `object[]` | Sí | Arreglo; Mínimo de elementos 1 |
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `packs[].id` | `number` | Sí | Entero; Mínimo 1 |
+| `packs[].isActive` | `boolean` | Sí | Disponibilidad del recurso. Booleano |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "packs": [
+    {
+      "id": 1,
+      "isActive": true
+    }
+  ]
+}
+```
+
+## Respuesta
+
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `id`, `isActive`. La forma anidada corresponde al resultado del recurso.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_set_pack_active`
+  - Recibe: `p_collector_id INT`, `p_packs JSONB`.
+  - Devuelve: `OUT p_updated_packs JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts` · `collector_app/src/pack/dto/updatePacksActive.dot.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

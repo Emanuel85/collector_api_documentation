@@ -1,0 +1,32 @@
+---
+title: "Integrar sobres e inventario"
+description: "Distinguí definición de Pack, unidad adquirida, apertura, inventario y progreso para enviar el identificador correcto en cada servicio."
+---
+
+Para integrar sobres en KiVo necesitás distinguir el modelo del Pack y la unidad que pertenece al jugador. Sus identificadores cumplen funciones diferentes.
+
+## Definición, adquisición y apertura
+
+1. [Consultar Packs de una colección](/api-reference/packs/find-all) devuelve sus modelos disponibles.
+2. [Adquirir sobres](/api-reference/player-packs/acquire) recibe packDefinitionId y quantity para el titular.
+3. [Consultar mis sobres](/api-reference/player-packs/find-all) permite conocer las unidades adquiridas.
+4. [Consultar por definición](/api-reference/player-packs/find-one) agrupa las unidades disponibles según configuración y entrega playerPackIds.
+5. [Abrir sobre](/api-reference/player-packs/open) recibe un playerPackId concreto en la ruta.
+
+La configuración conservada de cada adquisición determina las condiciones de esa unidad. No enviar el ID del modelo como si fuera la unidad a abrir. La respuesta de apertura informa los resultados que deben mostrarse; no generar Cards desde el cliente.
+
+## Inventario y progreso
+
+Una Card de catálogo no es una copia del inventario. Un inventoryId identifica una posesión concreta con cantidad y calidad. Los servicios de regalo, intercambio y retirada utilizan ese ID para operar sobre copias existentes.
+
+- [Regalar](/api-reference/player-inventory/gift): el titular entrega copias al destinatario.
+- [Intercambiar](/api-reference/player-inventory/trade): se envían las copias de ambos participantes.
+- [Retirar](/api-reference/player-inventory/remove): se retiran copias propias.
+
+La cantidad de copias y el progreso de desbloqueo no son el mismo dato. Consultá [progreso de la colección seguida](/api-reference/player-collectors/find-one) para construir esa parte de la experiencia.
+
+## Colecciones congeladas
+
+La premisa funcional acordada conserva lo adquirido por otros jugadores: las unidades de sobre ya disponibles pueden abrirse y las copias existentes pueden seguir circulando. No se habilita adquirir nuevos sobres desde la colección congelada. Las rutas aplican sus validaciones actuales; esta guía no crea mecanismos de entrega nuevos.
+
+La incorporación directa de inventario no sustituye las aperturas. Los ejemplos históricos de entregas de prueba al seguir una colección tampoco constituyen una recompensa permanente aprobada.

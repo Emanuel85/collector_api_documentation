@@ -1,181 +1,47 @@
 ---
-title: "Enable"
-sidebarTitle: "Enable"
-description: "Rehabilita un collector deshabilitado devolviéndolo al estado que tenía previamente."
+title: "Rehabilitar colección colecciones"
+description: "Rehabilita el collector según su estado anterior y validaciones SQL."
 ---
 
-## Endpoint
+En KiVo, esta operación rehabilita el collector según su estado anterior y validaciones SQL.
 
 ```http
 POST /collector/:collectorId/enable
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **rehabilitar** un collector previamente `DISABLED`. La operación **no** lo publica automáticamente: el servicio recupera el estado almacenado en `previous_status_id` y lo restaura como estado actual del collector.
-
-<Info>
-  Ejemplos de transiciones según el estado previo:
-
-  - `PUBLISHED` → `DISABLED` → `PUBLISHED`
-  - `DRAFT` → `DISABLED` → `DRAFT`
-  - `ARCHIVED` → `DISABLED` → `ARCHIVED`
-
-  Una vez restaurado, `previous_status_id` se resetea a `NULL`.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Recupera el estado previo desde `previous_status_id`, lo aplica como estado actual del collector y limpia `previous_status_id`.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No publica automáticamente al collector. No admite habilitar collectors que no estén en `DISABLED`.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** el `status` y el `previous_status_id` del collector referenciado.
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente y permiso SuperAdmin. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="collectorId" type="number" required>
-  Identificador único del collector a habilitar.
-</ParamField>
-
-## Cuerpo de la solicitud
-
-Este endpoint no acepta body.
-
-## Respuestas
-
-<ResponseField name="200 Success" type="OK">
-  El collector fue habilitado correctamente y regresó al estado previo.
-</ResponseField>
-
-### Estructura de la respuesta
-
-<ResponseField name="collector" type="object">
-  Datos básicos del collector.
-
-  <Expandable title="Propiedades del collector">
-    <ResponseField name="id" type="number">
-      Identificador del collector.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del collector.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-<ResponseField name="previousStatus" type="object">
-  Estado inmediatamente anterior a la operación. Por diseño del endpoint, siempre es `DISABLED`.
-
-  <Expandable title="Propiedades">
-    <ResponseField name="id" type="number">
-      Identificador del estado anterior.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del estado. Valor esperado: `DISABLED`.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-<ResponseField name="status" type="object">
-  Estado final del collector tras la habilitación. Corresponde al estado almacenado previamente en `previous_status_id`.
-
-  <Expandable title="Propiedades">
-    <ResponseField name="id" type="number">
-      Identificador del estado.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del estado restaurado (`DRAFT`, `PUBLISHED` o `ARCHIVED`).
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-{
-  "collector": { "id": 20, "name": "Pokemon" },
-  "previousStatus": { "id": 4, "name": "DISABLED" },
-  "status": { "id": 2, "name": "PUBLISHED" }
-}
-```
-
-## Errores
-
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Validaciones del servicio
-
-Origen: PostgreSQL, `ERRCODE 22023`. Validaciones aportadas por `fn_validate_enable_collector`.
-
-<Warning>
-  **`INVALID_DATA`** — El collector no puede habilitarse o el estado previo no es válido para restauración.
-</Warning>
-
-| `message` | Motivo |
+| Parámetro | Descripción |
 | --- | --- |
-| `Collector id is required` | Falta el parámetro `collectorId` en la ruta. |
-| `Collector id must be greater than zero` | `collectorId` no es un entero positivo. |
-| `Only disabled collectors can be enabled` | El collector no está en `DISABLED`. |
-| `Previous collector status is not available` | El collector no tiene `previous_status_id` registrado. |
-| `Previous collector status cannot be DISABLED` | El estado previo almacenado es `DISABLED`, lo cual no es un destino válido. |
-| `Previous collector status is not valid for restoration` | El estado previo almacenado no corresponde a un destino permitido. |
+| `collectorId` | Identificador de la colección. |
 
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "Only disabled collectors can be enabled"
-}
-```
+No necesita body para esta operación.
 
-### Recursos inexistentes
+## Respuesta
 
-Origen: PostgreSQL, `ERRCODE P0002`.
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. El service construye el resultado del recurso. La definición SQL completa de esta llamada no está disponible; no se fija aquí un esquema de datos no verificado.
 
-<Warning>
-  **`NO_DATA_FOUND`** — El collector referenciado no existe o falta la configuración del estado previo.
-</Warning>
+## Errores y tratamiento
 
-| `message` | Motivo |
-| --- | --- |
-| `Collector not found` | El `collectorId` indicado no corresponde a ningún collector existente. |
-| `Previous collector status configuration not found` | No se encontró la configuración del estado previo almacenado en `previous_status_id`. |
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Collector not found"
-}
-```
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-## Consideraciones del servicio
+## Referencia técnica breve
 
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
+- `sp_enable_collector`: llamada observada en el backend; firma completa no disponible en las fuentes SQL locales.
 
-- **Contraparte de [Disable](/api-reference/collector-status/disable):** solo los collectors en `DISABLED` pueden ser habilitados. Cualquier otro estado devuelve `Only disabled collectors can be enabled`.
-- **Restauración exacta:** el nuevo estado del collector es el que estaba almacenado en `previous_status_id`. No hay pasaje automático a `PUBLISHED`.
-- **Limpieza de `previous_status_id`:** tras la restauración, el campo `previous_status_id` queda en `NULL`.
-- **Destinos válidos:** el estado previo debe ser un estado válido para restauración (`DRAFT`, `PUBLISHED` o `ARCHIVED`). No puede ser `DISABLED`.
-- **Sin body:** el endpoint no recibe payload.
+## Fuentes de contraste
+
+`collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

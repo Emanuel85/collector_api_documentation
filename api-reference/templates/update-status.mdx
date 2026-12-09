@@ -1,52 +1,31 @@
 ---
-title: "Update Status"
-sidebarTitle: "Update Status"
-description: "Habilita o deshabilita un template mediante el campo isActive."
+title: "Cambiar disponibilidad templates"
+description: "Activa o desactiva un template por vez mediante sp_updatetemplatestatus."
 ---
 
-## Endpoint
+En KiVo, esta operación activa o desactiva un template por vez mediante sp_updatetemplatestatus.
 
 ```http
 PATCH /template/:templateId/status
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **habilitar o deshabilitar** un template modificando el campo `isActive`. Es un endpoint dedicado exclusivamente a la gestión del estado y opera **sobre un solo template a la vez**.
-
-<Info>
-  Este endpoint está acotado a la gestión del estado. Para modificar la cantidad de atributos y los slots del template se usa el endpoint [Update](/api-reference/templates/update).
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Actualiza el estado `isActive` del template referenciado.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica el `name`, `description`, `imageTemplate`, `maxAttributes` ni los slots del template.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** el campo `isActive` del template referenciado.
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="templateId" type="number" required>
-  Identificador único del template cuyo estado se va a modificar.
-</ParamField>
+| Parámetro | Descripción |
+| --- | --- |
+| `templateId` | Identificador del template. |
 
 ## Cuerpo de la solicitud
 
-<ParamField body="isActive" type="boolean" required>
-  Nuevo estado del template. `true` lo habilita, `false` lo deshabilita.
-</ParamField>
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `isActive` | `boolean` | Sí | Disponibilidad del recurso. |
 
-### Ejemplo de request
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
 ```json
 {
@@ -54,73 +33,29 @@ Este endpoint permite **habilitar o deshabilitar** un template modificando el ca
 }
 ```
 
-## Respuestas
+## Respuesta
 
-<ResponseField name="200 Success" type="OK">
-  El estado del template se actualizó correctamente.
-</ResponseField>
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `id`, `isActive`. La forma anidada corresponde al resultado del recurso.
 
-## Errores
+## Errores y tratamiento
 
-Todos los errores comparten la misma estructura:
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-### Validaciones del payload
+## Referencia técnica breve
 
-Origen: PostgreSQL, `ERRCODE 22023`.
+- `sp_updatetemplatestatus`
+  - Recibe: `p_id_template INT`, `p_is_active BOOLEAN`.
+  - Devuelve: `OUT p_changes JSONB`.
 
-<Warning>
-  **`INVALID_DATA`** — El payload no cumple con las reglas de validación del servicio.
-</Warning>
+## Fuentes de contraste
 
-| `message` | Motivo |
-| --- | --- |
-| `Template id is required` | Falta el parámetro `templateId` en la ruta. |
-| `isActive is required` | Falta el campo `isActive` en el body. |
-| `Template already has the requested status` | El template ya se encuentra en el estado solicitado. |
+`collector_app/src/template/template.controller.ts` · `collector_app/src/template/template.service.ts`.
 
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "Template already has the requested status"
-}
-```
-
-### Recurso inexistente
-
-Origen: PostgreSQL, `ERRCODE P0002`.
-
-<Warning>
-  **`NO_DATA_FOUND`** — El template con el `templateId` indicado no existe.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `Template not found` | El `templateId` indicado no corresponde a ningún template existente. |
-
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Template not found"
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Alcance exclusivo del estado:** este endpoint solo modifica `isActive`. Cualquier otro cambio se realiza mediante [Update](/api-reference/templates/update).
-- **Operación unitaria:** el servicio actúa sobre **un único template por request**. No admite actualizaciones masivas.
-- **Sin transiciones redundantes:** si el template ya se encuentra en el estado solicitado, el servicio responde `Template already has the requested status` en lugar de ejecutar una actualización vacía.
-- **Impacto en cartas:** solo los templates con `isActive: true` pueden asignarse a nuevas cartas. Las cartas ya asociadas a un template desactivado se mantienen sin cambios.
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

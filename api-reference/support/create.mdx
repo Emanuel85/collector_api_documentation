@@ -1,0 +1,87 @@
+---
+title: "Enviar propuesta, consulta o bug"
+description: "Registra un ticket del titular con submissionId, category, message y allowContact."
+---
+
+En KiVo, esta operación registra un ticket del titular con submissionId, category, message y allowContact.
+
+```http
+POST /support/tickets
+```
+
+## Acceso
+
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `submissionId` | `string` | Sí | UUID estable del envío. Reutilizarlo al reintentar el mismo mensaje. UUID |
+| `category` | `string` | Sí | SUGGESTION, QUESTION o BUG. Texto; Valores admitidos SUPPORT_TICKET_CATEGORIES |
+| `message` | `string` | Sí | Texto del mensaje. Texto |
+| `allowContact` | `boolean` | Sí | Permiso para incluir el contacto del titular en este ticket. Booleano |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "submissionId": "9f470bb7-26a3-40e6-b764-197522b12818",
+  "category": "BUG",
+  "message": "Al consultar mis sobres aparece un error que impide ver las unidades disponibles. Ocurre después de volver a abrir la aplicación y repetir la consulta.",
+  "allowContact": false
+}
+```
+
+## Respuesta
+
+**HTTP 201 al crear; 200 si ya estaba registrado.** `status` y `data` con `ticketId`, `reference`, `ticketStatus`, `alreadyRegistered` y `notificationStatus`.
+
+Ejemplo de forma de respuesta con valores ficticios:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "ticketId": 1,
+    "reference": "KIVO-1",
+    "ticketStatus": "OPEN",
+    "alreadyRegistered": false,
+    "notificationStatus": "ACCEPTED"
+  }
+}
+```
+
+## Condiciones para integrar
+
+- `category`: SUGGESTION, QUESTION o BUG. El mensaje admite entre 100 y 2000 caracteres luego de quitar espacios de los extremos.
+- Conservar submissionId al reintentar el mismo envío.
+- `allowContact: false` evita adjuntar el contacto al aviso, pero no implica que el registro interno sea anónimo.
+- `ACCEPTED` informa aceptación del proveedor de correo, no recepción humana ni entrega al buzón.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 409 | TICKET_SUBMISSION_CONFLICT | Submission id was already used with different ticket data |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 429 | TICKET_RATE_LIMIT | Se alcanzó el límite de envíos permitido. |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_create_support_ticket`
+  - Recibe: `p_player_id INTEGER`, `p_session_id INTEGER`, `p_submission_id UUID`, `p_category VARCHAR`, `p_message TEXT`, `p_allow_contact BOOLEAN`.
+  - Devuelve: `OUT p_result JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/support/support.controller.ts` · `collector_app/src/support/support.service.ts` · `collector_app/src/support/dto/create-support-ticket.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -1,306 +1,82 @@
 ---
-title: "Add"
-sidebarTitle: "Add"
-description: "Incorpora una o más cards al inventario de un player agrupando por posesión equivalente."
+title: "Incorporar copias al inventario"
+description: "Incorpora el lote de Cards al inventario del titular."
 ---
 
-<Warning>
-  Este endpoint es de uso **administrativo o de sistema**. No está pensado para acceso directo desde usuarios finales.
-</Warning>
-
-<Note>
-  **Prerequisito:** antes de ejecutar este servicio, el player destino debe **seguir (tener agregado)** el collector al que pertenecen las cards involucradas. Cuando `originId` corresponde a `TRADE` o `GIFT`, este mismo requisito aplica también al `sourcePlayer`. Sin ese follow previo, el servicio rechaza la operación.
-</Note>
-
-## Endpoint
+En KiVo, esta operación incorpora el lote de Cards al inventario del titular.
 
 ```http
 POST /player/:playerId/inventory
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint permite **incorporar una o varias cards al inventario de un player**, respetando la relación entre `player`, `card`, `collector` y origen de obtención (`originId`). Antes de crear un nuevo registro en `player_inventory`, el servicio verifica si ya existe una posesión **equivalente** para el player.
-
-<Info>
-  Una posesión equivalente es la combinación de `player + card + grade + origin + sourcePlayer`. Si existe, se incrementa `quantity`. Si no existe, se crea una nueva fila en `player_inventory`.
-</Info>
-
-Adicionalmente, cuando el player obtiene una card por primera vez dentro de un collector, el servicio registra el desbloqueo en `player_collector_card`. Este registro **permanece** aunque la cantidad disponible en inventario llegue a cero.
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Valida player, cards, collectors y origen; acumula posesiones equivalentes o crea nuevas filas en `player_inventory`; registra el desbloqueo en `player_collector_card` cuando corresponde.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica cards, collectors ni configuraciones del catálogo. No elimina desbloqueos previos ni admite cards de collectors que el player no tenga agregados.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** `player_inventory` (crear o incrementar) y `player_collector_card` (desbloqueo).
-
-**Restricciones:** ver [Consideraciones del servicio](#consideraciones-del-servicio).
+Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="playerId" type="number" required>
-  Identificador del player destino del inventario.
-</ParamField>
+| Parámetro | Descripción |
+| --- | --- |
+| `playerId` | Identificador del recurso indicado en la ruta. |
 
 ## Cuerpo de la solicitud
 
-<ParamField body="items" type="array" required>
-  Arreglo con las cards a incorporar. Debe contener al menos un elemento.
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `items` | `object[]` | Sí | Arreglo; Mínimo de elementos 1 |
 
-  <Expandable title="Propiedades de cada item">
-    <ParamField body="cardId" type="number" required>
-      Identificador de la card a incorporar. Debe ser un entero mayor a cero.
-    </ParamField>
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `items[].cardId` | `number` | Sí | Identificador de Card del catálogo. Entero; Mínimo 1 |
+| `items[].quantity` | `number` | Sí | Cantidad de unidades. Entero; Mínimo 1 |
+| `items[].grade` | `number` | Sí | Calidad de las copias. Número &#123; maxDecimalPlaces: 1 &#125;; Mínimo 0.1; Máximo 10 |
+| `items[].originId` | `number` | Sí | Origen de obtención de las copias. Entero; Mínimo 1 |
+| `items[].sourcePlayerId` | `number o null` | No | Jugador de procedencia cuando la operación lo admite. Entero; Mínimo 1 |
 
-    <ParamField body="quantity" type="number" required>
-      Cantidad de unidades a incorporar. Debe ser un entero mayor a cero.
-    </ParamField>
-
-    <ParamField body="grade" type="number" required>
-      Grado de la card. Debe ser mayor a `0` y menor o igual a `10`.
-    </ParamField>
-
-    <ParamField body="originId" type="number" required>
-      Origen de obtención de la card (ver [Orígenes de card](#orígenes-de-card)).
-    </ParamField>
-
-    <ParamField body="sourcePlayerId" type="number">
-      Identificador del player de origen. **Requerido** cuando `originId` corresponde a `TRADE` o `GIFT`. **No permitido** para otros orígenes. No puede coincidir con `playerId`.
-    </ParamField>
-  </Expandable>
-</ParamField>
-
-### Ejemplo de request
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
 ```json
 {
   "items": [
-    { "cardId": 11, "quantity": 3, "grade": 8.5, "originId": 1 },
-    { "cardId": 12, "quantity": 1, "grade": 8.5, "originId": 1 }
+    {
+      "cardId": 1,
+      "quantity": 1,
+      "grade": 8.5,
+      "originId": 1
+    }
   ]
 }
 ```
 
-## Respuestas
+## Respuesta
 
-<ResponseField name="200 Success" type="OK">
-  Retorna un arreglo con el detalle de cada movimiento realizado.
-</ResponseField>
+**HTTP 201.** `status`, `message` y `data` como arreglo de incorporaciones al inventario. Cada ítem incluye inventoryId, player, card, collector, quantity, grade, origin, sourcePlayer, inventoryItemCreated y cardUnlocked.
 
-### Estructura de la respuesta
+## Condiciones para integrar
 
-La respuesta es un arreglo plano con un elemento por item procesado. Cada elemento contiene:
+- El servicio comprueba la titularidad y las condiciones de incorporación directa. No utilizarlo como sustituto de abrir sobres.
 
-<ResponseField name="inventoryId" type="number">
-  Fila de `player_inventory` afectada (creada o incrementada).
-</ResponseField>
+## Errores y tratamiento
 
-<ResponseField name="player" type="object">
-  Player destino.
-
-  <Expandable title="Propiedades">
-    <ResponseField name="id" type="number">
-      Identificador del player.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del player.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-<ResponseField name="card" type="object">
-  Card incorporada.
-
-  <Expandable title="Propiedades">
-    <ResponseField name="id" type="number">
-      Identificador de la card.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre de la card.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-<ResponseField name="collector" type="object">
-  Collector al que pertenece la card.
-
-  <Expandable title="Propiedades">
-    <ResponseField name="id" type="number">
-      Identificador del collector.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del collector.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-<ResponseField name="quantity" type="number">
-  Cantidad final del registro tras la operación.
-</ResponseField>
-
-<ResponseField name="grade" type="number">
-  Grado aplicado al registro.
-</ResponseField>
-
-<ResponseField name="origin" type="object">
-  Origen de obtención aplicado.
-
-  <Expandable title="Propiedades">
-    <ResponseField name="id" type="number">
-      Identificador del origen.
-    </ResponseField>
-
-    <ResponseField name="name" type="string">
-      Nombre del origen.
-    </ResponseField>
-  </Expandable>
-</ResponseField>
-
-<ResponseField name="sourcePlayer" type="object | null">
-  Player de origen para orígenes `TRADE` o `GIFT`. `null` en el resto.
-</ResponseField>
-
-<ResponseField name="inventoryItemCreated" type="boolean">
-  `true` si en esta operación se creó una nueva fila en `player_inventory`; `false` si se incrementaron unidades sobre una existente.
-</ResponseField>
-
-<ResponseField name="cardUnlocked" type="boolean">
-  `true` si esta operación desbloqueó la card por primera vez para el player dentro del collector, creando el registro en `player_collector_card`.
-</ResponseField>
-
-### Ejemplo de respuesta
-
-```json 200 OK
-[
-  {
-    "inventoryId": 10,
-    "player": { "id": 7, "name": "DarkerHei" },
-    "card": { "id": 11, "name": "Pikachu" },
-    "collector": { "id": 20, "name": "Pokemon" },
-    "quantity": 3,
-    "grade": 8.5,
-    "origin": { "id": 1, "name": "PACK" },
-    "sourcePlayer": null,
-    "inventoryItemCreated": true,
-    "cardUnlocked": true
-  }
-]
-```
-
-## Errores
-
-Todos los errores comparten la misma estructura:
-
-```json
-{
-  "status": "error",
-  "code": "<CODE>",
-  "message": "<mensaje>"
-}
-```
-
-### Validaciones del payload
-
-Origen: PostgreSQL, `ERRCODE 22023`.
-
-<Warning>
-  **`INVALID_DATA`** — El payload o los parámetros no cumplen con las reglas de validación del servicio.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `Player id is required` | Falta `playerId` en la ruta. |
-| `Player id must be greater than zero` | `playerId` no es un entero positivo. |
-| `Inventory items are required` | Falta el campo `items` en el body. |
-| `Inventory items must be a JSON array` | `items` no es un arreglo JSON. |
-| `At least one inventory item must be provided` | El arreglo `items` está vacío. |
-| `Every inventory item must be a JSON object` | Algún elemento no es un objeto. |
-| `Every inventory item must contain cardId, quantity, grade and originId` | Falta alguno de los campos obligatorios. |
-| `Inventory item fields contain invalid data types` | Algún campo no cumple con su tipo esperado. |
-| `cardId must be an integer greater than zero` | `cardId` no es entero positivo. |
-| `quantity must be an integer greater than zero` | `quantity` no es entero positivo. |
-| `grade must be greater than 0 and less than or equal to 10` | `grade` fuera del rango permitido. |
-| `originId must be an integer greater than zero` | `originId` no es entero positivo. |
-| `sourcePlayerId must be an integer greater than zero` | `sourcePlayerId` no es entero positivo. |
-| `One or more cards belong to collectors not added by the player` | Alguna card pertenece a un collector que el player no tiene agregado. |
-| `sourcePlayerId is required for TRADE or GIFT origins` | Falta `sourcePlayerId` en un item con origen `TRADE` o `GIFT`. |
-| `sourcePlayerId is only allowed for TRADE or GIFT origins` | Se envió `sourcePlayerId` con un origen que no lo admite. |
-| `Source player cannot be the same as the destination player` | `sourcePlayerId` coincide con `playerId`. |
-| `Duplicate equivalent inventory items are not allowed. Send a single item with the accumulated quantity.` | El batch contiene más de un item con la misma combinación equivalente; deben unificarse acumulando `quantity`. |
-
-```json INVALID_DATA
-{
-  "status": "error",
-  "code": "INVALID_DATA",
-  "message": "One or more cards belong to collectors not added by the player"
-}
-```
-
-### Recursos inexistentes
-
-Origen: PostgreSQL, `ERRCODE P0002`.
-
-<Warning>
-  **`NO_DATA_FOUND`** — Algún recurso referenciado no existe.
-</Warning>
-
-| `message` | Motivo |
-| --- | --- |
-| `Player not found` | El `playerId` no corresponde a ningún player existente. |
-| `One or more cards do not exist` | Algún `cardId` no corresponde a una card existente. |
-| `One or more card origins do not exist` | Algún `originId` no existe en el catálogo. |
-| `One or more source players do not exist` | Algún `sourcePlayerId` no existe. |
-
-```json NO_DATA_FOUND
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "One or more cards do not exist"
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Agrupación por posesión equivalente:** antes de crear una fila nueva, el servicio busca `player + card + grade + origin + sourcePlayer`. Si existe, incrementa `quantity`; si no, crea la fila.
-- **Desbloqueo persistente:** la primera vez que un player obtiene una card dentro de un collector, se registra en `player_collector_card`. Ese desbloqueo se conserva aunque el inventario quede en `0`.
-- **Requisito de collector agregado (follow):** el player destino debe seguir (tener agregado) el collector de cada card antes de ejecutar el servicio. Cuando `originId` corresponde a `TRADE` o `GIFT`, el `sourcePlayer` también debe seguir ese collector. Es un paso previo obligatorio a cualquier prueba de este endpoint.
-- **`sourcePlayerId` acoplado al origen:** requerido para `TRADE` y `GIFT`, no permitido para el resto de orígenes; nunca puede ser igual a `playerId`.
-- **Deduplicación en el request:** si el mismo batch contiene múltiples items equivalentes, se rechaza. Se debe enviar un único item con la cantidad acumulada.
-- **Uso administrativo:** este endpoint no está expuesto a usuarios finales. Las adiciones desde flujos de usuario (packs, trades, gifts, recompensas) se resuelven desde los servicios correspondientes.
-
-## Orígenes de card
-
-<Info>
-  Catálogo de orígenes soportados por `originId`. Cargado desde base de datos; no se modifica por API.
-</Info>
-
-| `id` | `name` | Descripción |
+| HTTP | Código o categoría | Cuándo considerarlo |
 | --- | --- | --- |
-| 1 | `PACK` | Carta obtenida mediante la apertura de un sobre. |
-| 2 | `TRADE` | Carta obtenida mediante un intercambio con otro jugador. |
-| 3 | `GIFT` | Carta recibida como regalo de otro jugador. |
-| 4 | `REWARD` | Carta obtenida como recompensa dentro de la aplicación. |
-| 5 | `SYSTEM` | Carta otorgada directamente mediante una operación interna del sistema. |
-| 6 | `EVENT` | Carta obtenida exclusivamente durante un evento especial o por tiempo limitado. |
-| 7 | `ACHIEVEMENT` | Carta obtenida al completar un logro o hito específico dentro de la aplicación. |
-| 8 | `PROMO` | Carta obtenida mediante un código promocional, campaña o acción promocional. |
-| 9 | `MARKETPLACE` | Carta adquirida mediante una operación realizada en el mercado interno de la aplicación. |
-| 10 | `DROP` | Carta obtenida como recompensa aleatoria mediante una mecánica de obtención de la aplicación. |
-| 11 | `STARTER` | Carta entregada como parte de la colección inicial de un jugador. |
-| 12 | `LEGACY` | Carta incorporada desde una versión anterior de la aplicación, una base de datos previa o un sistema externo. |
-| 13 | `ADMIN` | Carta otorgada manualmente por un administrador por motivos de soporte, compensación o pruebas. |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_add_inventory`
+  - Recibe: `p_id_player INT`, `p_items JSONB`.
+  - Devuelve: `OUT p_inventory JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/player-inventory/player-inventory.controller.ts` · `collector_app/src/player-inventory/player-inventory.service.ts` · `collector_app/src/player-inventory/dto/addItems.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

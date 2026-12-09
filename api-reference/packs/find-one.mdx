@@ -1,0 +1,50 @@
+---
+title: "Consultar una definición de Pack"
+description: "Consulta una definición de Pack dentro del collector."
+---
+
+En KiVo, esta operación consulta una definición de Pack dentro del collector.
+
+```http
+GET /pack/:packId/collector/:collectorId
+```
+
+## Acceso
+
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `packId` | Identificador del recurso indicado en la ruta. |
+| `collectorId` | Identificador de la colección. |
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, collector_id INT, name VARCHAR(100), description VARCHAR(255), image_url VARCHAR(255), tear_strip_image_url VARCHAR(255), cards_quantity INT, is_active BOOLEAN, created_at TIMESTAMP WITH TIME ZONE `.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_findone_pack`
+  - Recibe: `p_collector_id INT`, `p_pack_id INT`.
+  - Devuelve: `TABLE( id INT, collector_id INT, name VARCHAR(100), description VARCHAR(255), image_url VARCHAR(255), tear_strip_image_url VARCHAR(255), cards_quantity INT, is_active BOOLEAN, created_at TIMESTAMP WITH TIME ZONE )`.
+
+## Fuentes de contraste
+
+`collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -1,0 +1,51 @@
+---
+title: "Ejecutar comprobaciones de publicación"
+description: "Ejecuta un lote de comprobaciones pendientes de Google Play y registra los resultados. AUTOMATIZACION: ReleaseWorkerGuard."
+---
+
+En KiVo, esta operación ejecuta un lote de comprobaciones pendientes de Google Play y registra los resultados. AUTOMATIZACION: ReleaseWorkerGuard.
+
+```http
+POST /internal/release/checks
+```
+
+## Acceso
+
+Credencial técnica específica de esta integración. No utilizar el JWT de un jugador ni exponer la credencial en el navegador. Ver [autenticación y permisos](/guides/authentication).
+
+No necesita body para esta operación.
+
+## Respuesta
+
+**HTTP 200.** `status` y `data` con `checkedCount`, `completedCount` y `communicationFailureCount`.
+
+## Condiciones para integrar
+
+- La petición no recibe builds ni identidad de jugador en el body.
+- El estado COMMUNICATION_ERROR se muestra tras tres fallos consecutivos y no termina el seguimiento.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 401 / 503 | Credencial técnica / disponibilidad | La credencial específica falta o no es válida, o la integración no está configurada. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_get_pending_release_build_checks`
+  - Recibe: `p_limit INTEGER`.
+  - Devuelve: `TABLE ( tracking_id INTEGER )`.
+- `sp_process_release_build_check`
+  - Recibe: `p_tracking_id INTEGER`, `p_action VARCHAR`, `p_attempt_token UUID`, `p_available BOOLEAN`, `p_error_code VARCHAR`, `p_error_message VARCHAR`.
+  - Devuelve: `OUT p_result JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/release/release-worker.controller.ts` · `collector_app/src/release/release.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

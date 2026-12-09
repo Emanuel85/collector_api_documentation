@@ -1,0 +1,73 @@
+---
+title: "Crear definición de Pack"
+description: "Crea una definición de Pack del collector y valida imágenes."
+---
+
+En KiVo, esta operación crea una definición de Pack del collector y valida imágenes.
+
+```http
+POST /pack/:collectorId
+```
+
+## Acceso
+
+Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `collectorId` | Identificador de la colección. |
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `name` | `string` | Sí | Nombre del recurso o dato personal según esta operación. Texto; Longitud máxima 100 |
+| `description` | `string` | Sí | Descripción del recurso o de la actualización. Texto; Longitud máxima 255 |
+| `imageUrl` | `string` | Sí | Key o referencia de imagen según el contrato del recurso. Texto; Longitud máxima 255 |
+| `tearStripImageUrl` | `string` | Sí | Referencia de la tira de apertura del sobre. Texto; Longitud máxima 255 |
+| `cardsQuantity` | `number` | Sí | Cantidad de Cards de esa definición de sobre. Número |
+| `isActive` | `boolean` | No | Disponibilidad del recurso. Booleano |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "name": "Nombre de ejemplo",
+  "description": "Descripción de ejemplo",
+  "imageUrl": "cards/front/00000000-0000-4000-8000-000000000001.webp",
+  "tearStripImageUrl": "Ejemplo",
+  "cardsQuantity": 10
+}
+```
+
+## Respuesta
+
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `id`, `collectorId`, `name`, `description`, `imageUrl`, `tearStripImageUrl`, `cardsQuantity`, `isActive`, `createdAt`. La forma anidada corresponde al resultado del recurso.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | REGISTER_ALREADY_EXISTS | Resource already exists |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_create_pack`
+  - Recibe: `p_collector_id INT`, `p_name VARCHAR(100)`, `p_description VARCHAR(255)`, `p_image_url VARCHAR(255)`, `p_tear_strip_image_url VARCHAR(255)`, `p_cards_quantity INT`, `p_is_active BOOLEAN`.
+  - Devuelve: `OUT p_pack JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts` · `collector_app/src/pack/dto/create-pack.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

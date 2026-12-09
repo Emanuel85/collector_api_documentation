@@ -1,0 +1,79 @@
+---
+title: "Configurar actualización"
+description: "Configura una revisión para una build confirmada mediante sp_configure_release."
+---
+
+En KiVo, esta operación configura una revisión para una build confirmada mediante sp_configure_release.
+
+```http
+PUT /release/channels/:code/configuration
+```
+
+## Acceso
+
+Sesión KiVo vigente y permiso SuperAdmin. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `code` | Identificador del recurso indicado en la ruta. |
+
+## Cuerpo de la solicitud
+
+| Campo | Tipo | Obligatorio | Descripción y validación |
+| --- | --- | --- | --- |
+| `trackingId` | `number` | Sí | Identificador de seguimiento registrado. Entero; Mínimo 1; Máximo 2147483647 |
+| `updatePolicy` | `string` | Sí | OPTIONAL o REQUIRED. Texto |
+| `updateMethod` | `string` | Sí | FLEXIBLE o IMMEDIATE según la política. Texto |
+| `requiredAt` | `string o null` | No | Fecha de obligatoriedad diferida con zona horaria. Fecha ISO 8601 &#123; strict: true &#125; |
+| `description` | `string o null` | No | Descripción del recurso o de la actualización. Texto |
+
+Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
+
+```json
+{
+  "trackingId": 1,
+  "updatePolicy": "OPTIONAL",
+  "updateMethod": "FLEXIBLE"
+}
+```
+
+## Respuesta
+
+**HTTP 200.** `status` y `data` con configurationId, trackingId, channelCode, version, build, revision, updatePolicy, updateMethod, requiredAt, description y alreadyConfigured.
+
+## Condiciones para integrar
+
+- Seleccionar una build confirmada del mismo canal.
+- OPTIONAL se combina con FLEXIBLE; REQUIRED con IMMEDIATE.
+- Una fecha diferida aplica a la política opcional; no hay un plazo fijo de siete días.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 403 | RELEASE_ACCESS_DENIED | Superadmin permission is required |
+| 409 | RELEASE_TRACKING_CHANNEL_MISMATCH | The build belongs to a different release channel |
+| 409 | RELEASE_BUILD_NOT_CONFIRMED | The build has not been confirmed as available |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `sp_configure_release`
+  - Recibe: `p_actor_player_id INTEGER`, `p_session_id INTEGER`, `p_channel_code VARCHAR`, `p_tracking_id INTEGER`, `p_update_policy VARCHAR`, `p_update_method VARCHAR`, `p_required_at TIMESTAMPTZ`, `p_description VARCHAR`.
+  - Devuelve: `OUT p_result JSONB`.
+
+## Fuentes de contraste
+
+`collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts` · `collector_app/src/release/dto/release.dto.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

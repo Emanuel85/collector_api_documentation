@@ -1,0 +1,53 @@
+---
+title: "Consultar ticket"
+description: "Consulta el detalle del ticket mediante fn_get_support_ticket_by_id."
+---
+
+En KiVo, esta operación consulta el detalle del ticket mediante fn_get_support_ticket_by_id.
+
+```http
+GET /support/tickets/:ticketId
+```
+
+## Acceso
+
+Sesión KiVo vigente y permiso SuperAdmin. Ver [autenticación y permisos](/guides/authentication).
+
+## Parámetros de ruta
+
+| Parámetro | Descripción |
+| --- | --- |
+| `ticketId` | Identificador del recurso indicado en la ruta. |
+
+No recibe body.
+
+## Respuesta
+
+**HTTP 200.** `status` y `data`: `ticketId`, `reference`, `category`, `message`, `allowContact`, `ticketStatus`, `createdAt`, `closedAt`, `closeReason`, `contact` y `notifications`. `contact` informa `allowed`, `email` y `reason`; cada notificación incluye estado e intentos.
+
+## Errores y tratamiento
+
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 401 | Autenticación | La sesión no es válida o no permite operar. |
+| 403 | Autorización | El actor no tiene el permiso exigido para esta operación. |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 400 | INVALID_DATA | Datos rechazados por esta operación. |
+| 403 | TICKET_ACCESS_DENIED | Superadmin permission is required to access this ticket |
+| 409 | ACCOUNT_NOT_ACTIVE | Account is not active |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
+
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
+
+## Referencia técnica breve
+
+- `fn_get_support_ticket_by_id`
+  - Recibe: `p_actor_player_id integer`, `p_session_id integer`, `p_ticket_id integer`.
+  - Devuelve: `jsonb`.
+
+## Fuentes de contraste
+
+`collector_app/src/support/support.controller.ts` · `collector_app/src/support/support.service.ts`.
+
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

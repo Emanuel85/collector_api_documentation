@@ -1,117 +1,49 @@
 ---
-title: "FindOne"
-sidebarTitle: "FindOne"
-description: "Retorna un collector específico por su ID."
+title: "Consultar colecciones"
+description: "Consulta un collector por ID."
 ---
 
-## Endpoint
+En KiVo, esta operación consulta un collector por ID.
 
 ```http
-GET /collectors/:id
+GET /collector/:id
 ```
 
-## Descripción
+## Acceso
 
-Este endpoint devuelve **un collector específico** identificado por su `id`, incluyendo su tipo (`collector_type`), su estado del ciclo de vida (`status`), su visibilidad y sus categorías asociadas.
-
-<Info>
-  La estructura de un collector es la misma que devuelve [FindAll](/api-reference/collectors/get-collectors), pero como un único objeto en lugar de un arreglo.
-</Info>
-
-## Responsabilidades y alcance
-
-<CardGroup cols={2}>
-  <Card title="Qué hace" icon="circle-check">
-    Lee y devuelve un collector puntual con sus categorías, tipo, estado y visibilidad.
-  </Card>
-
-  <Card title="Qué NO hace" icon="circle-xmark">
-    No modifica ningún recurso. No expone las rarezas ni las cartas asociadas al collector.
-  </Card>
-</CardGroup>
-
-**Puede modificar:** sin modificaciones (solo lectura).
-
-**Restricciones:** sin restricciones de acceso.
+No declara guard de autenticación en el controller revisado. Esto describe la implementación observada, no una nueva política de acceso. Ver [autenticación y permisos](/guides/authentication).
 
 ## Parámetros de ruta
 
-<ParamField path="id" type="number" required>
-  Identificador único del collector a consultar.
-</ParamField>
+| Parámetro | Descripción |
+| --- | --- |
+| `id` | Identificador del recurso indicado en la ruta. |
 
-## Respuestas
+No recibe body.
 
-<ResponseField name="200 Success" type="OK">
-  Retorna el collector solicitado.
-</ResponseField>
+## Respuesta
 
-### Estructura de la respuesta
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, name VARCHAR(40), description VARCHAR(255), total_cards INT, create_date TIMESTAMP, image_url VARCHAR(255), back_image_url VARCHAR(255), collector_type JSONB, status JSONB, visibility VARCHAR(10), categories JSON, rarities JSON `.
 
-La estructura del objeto devuelto en `data` es la misma que la de cada elemento del arreglo en [FindAll](/api-reference/collectors/get-collectors#estructura-de-la-respuesta).
+## Errores y tratamiento
 
-<ResponseField name="status" type="string">
-  Estado de la operación. Valor esperado: `success`.
-</ResponseField>
+| HTTP | Código o categoría | Cuándo considerarlo |
+| --- | --- | --- |
+| 400 | Validación HTTP | Campo, tipo o parámetro rechazado por el DTO o el parser de ruta. |
+| 400 | NO_FIELDS_TO_UPDATE | No fields were provided for update |
+| 404 | NO_DATA_FOUND | Resource not found |
+| 500 | Fallo interno | No mostrar detalles internos al usuario ni interpretar el fallo como éxito. |
 
-<ResponseField name="message" type="string">
-  Mensaje descriptivo del resultado.
-</ResponseField>
+El formato exacto depende del origen del error. Consultar [respuestas y errores](/guides/errors); no todos los rechazos de NestJS utilizan el mismo envoltorio que la fábrica de errores.
 
-<ResponseField name="data" type="object">
-  Objeto collector. Ver detalle de campos en [FindAll](/api-reference/collectors/get-collectors#estructura-de-la-respuesta).
-</ResponseField>
+## Referencia técnica breve
 
-### Ejemplo de respuesta
+- `fn_findone_collector`
+  - Recibe: `p_id INT`.
+  - Devuelve: `TABLE( id INT, name VARCHAR(40), description VARCHAR(255), total_cards INT, create_date TIMESTAMP, image_url VARCHAR(255), back_image_url VARCHAR(255), collector_type JSONB, status JSONB, visibility VARCHAR(10), categories JSON, rarities JSON )`.
 
-```json 200 OK
-{
-  "status": "success",
-  "data": {
-    "id": 5,
-    "name": "Collector e",
-    "description": "Descripcion de prueba del collector_e",
-    "total_cards": 20,
-    "create_date": "2026-07-27T17:54:16.001Z",
-    "image_url": "https://example.com/image.jpg",
-    "collector_type": {
-      "id": 2,
-      "name": "COMMUNITY"
-    },
-    "status": {
-      "id": 1,
-      "name": "DRAFT"
-    },
-    "visibility": "PRIVATE",
-    "categories": [
-      { "id": 1, "name": "Medievales" }
-    ]
-  },
-  "message": "Collector retrieved successfully"
-}
-```
+## Fuentes de contraste
 
-## Errores
+`collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
 
-<Warning>
-  **404 `NO_DATA_FOUND`** — El collector con el `id` indicado no existe.
-</Warning>
-
-```json 404 Not Found
-{
-  "status": "error",
-  "code": "NO_DATA_FOUND",
-  "message": "Collector not found"
-}
-```
-
-## Consideraciones del servicio
-
-<Tip>
-  Reglas de negocio, restricciones y decisiones de diseño que aplican al comportamiento de este endpoint.
-</Tip>
-
-- **Alcance de datos:** la respuesta expone datos básicos del collector, su `collector_type`, su `status`, `visibility` y `categories`. No incluye rarezas ni cartas asociadas.
-- **Rarezas por separado:** para consultar el set de rarezas y `dropRate` aplicables al collector se debe usar el endpoint [Find Rarities](/api-reference/collectors/find-rarities).
-- **Único error contemplado:** el servicio solo devuelve error cuando el collector no existe (`NO_DATA_FOUND`).
-- **Consistencia con `FindAll`:** la respuesta reutiliza la misma forma del objeto collector para mantener consistencia con el listado.
+Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
