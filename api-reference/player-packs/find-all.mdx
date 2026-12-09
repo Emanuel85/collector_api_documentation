@@ -17,7 +17,33 @@ No recibe body.
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `collectorId`, `name`, `imageUrl`, `packs`, `id`, `description`, `tearStripImageUrl`, `quantity`. La forma anidada corresponde al resultado del recurso.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "collectorId": 1,
+      "name": "Colección de ejemplo",
+      "imageUrl": "collectors/image/ejemplo.webp",
+      "packs": [
+        {
+          "id": 1,
+          "name": "Pack de ejemplo",
+          "description": "Descripción de ejemplo",
+          "imageUrl": "packs/image/ejemplo.webp",
+          "tearStripImageUrl": "packs/tear-strip/ejemplo.webp",
+          "quantity": 1
+        }
+      ]
+    }
+  ],
+  "message": "Player packs retrieved successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -32,12 +58,16 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_findall_player_packs`
-  - Recibe: `p_player_id INT`.
-  - Devuelve: `JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_findall_player_packs(
+  p_player_id INT
+)
+RETURNS JSONB;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/player_pack/player_pack.controller.ts` · `collector_app/src/player_pack/player_pack.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

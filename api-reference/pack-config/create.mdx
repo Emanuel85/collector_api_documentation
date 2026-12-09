@@ -33,9 +33,11 @@ No declara guard de autenticaci√≥n en el controller revisado. Esto describe la i
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v√°lidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las im√°genes deben existir en el ambiente de prueba.
+
 ```json
 {
-  "collectorType": "INSTITUTIONAL",
+  "collectorType": "COMMUNITY",
   "cardsQuantity": 10,
   "slots": [
     {
@@ -78,7 +80,7 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v√
       "slotOrder": 5,
       "rarities": [
         {
-          "rarity": "COMMON",
+          "rarity": "UNCOMMON",
           "dropRate": 100
         }
       ]
@@ -87,7 +89,7 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v√
       "slotOrder": 6,
       "rarities": [
         {
-          "rarity": "COMMON",
+          "rarity": "UNCOMMON",
           "dropRate": 100
         }
       ]
@@ -96,7 +98,7 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v√
       "slotOrder": 7,
       "rarities": [
         {
-          "rarity": "COMMON",
+          "rarity": "UNCOMMON",
           "dropRate": 100
         }
       ]
@@ -105,8 +107,16 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v√
       "slotOrder": 8,
       "rarities": [
         {
-          "rarity": "COMMON",
-          "dropRate": 100
+          "rarity": "RARE",
+          "dropRate": 80
+        },
+        {
+          "rarity": "EPIC",
+          "dropRate": 15
+        },
+        {
+          "rarity": "LEGENDARY",
+          "dropRate": 5
         }
       ]
     },
@@ -114,8 +124,16 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v√
       "slotOrder": 9,
       "rarities": [
         {
-          "rarity": "COMMON",
-          "dropRate": 100
+          "rarity": "RARE",
+          "dropRate": 80
+        },
+        {
+          "rarity": "EPIC",
+          "dropRate": 15
+        },
+        {
+          "rarity": "LEGENDARY",
+          "dropRate": 5
         }
       ]
     },
@@ -124,7 +142,23 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v√
       "rarities": [
         {
           "rarity": "COMMON",
-          "dropRate": 100
+          "dropRate": 40
+        },
+        {
+          "rarity": "UNCOMMON",
+          "dropRate": 30
+        },
+        {
+          "rarity": "RARE",
+          "dropRate": 20
+        },
+        {
+          "rarity": "EPIC",
+          "dropRate": 8
+        },
+        {
+          "rarity": "LEGENDARY",
+          "dropRate": 2
         }
       ]
     }
@@ -134,7 +168,112 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v√
 
 ## Respuesta
 
-**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operaci√≥n. Entre sus campos aparecen `collectorType`, `cardsQuantity`, `slots`, `slotOrder`, `rarities`, `rarity`, `dropRate`. La forma anidada corresponde al resultado del recurso.
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operaci√≥n. La estructura completa del caso ilustrado se muestra a continuaci√≥n.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "collectorType": "COMMUNITY",
+    "cardsQuantity": 10,
+    "slots": [
+      {
+        "slotOrder": 1,
+        "rarities": [
+          {
+            "rarity": "COMMON",
+            "dropRate": 100
+          }
+        ]
+      },
+      {
+        "slotOrder": 2,
+        "rarities": [
+          {
+            "rarity": "COMMON",
+            "dropRate": 100
+          }
+        ]
+      },
+      {
+        "slotOrder": 3,
+        "rarities": [
+          {
+            "rarity": "COMMON",
+            "dropRate": 100
+          }
+        ]
+      },
+      {
+        "slotOrder": 4,
+        "rarities": [
+          {
+            "rarity": "COMMON",
+            "dropRate": 100
+          }
+        ]
+      },
+      {
+        "slotOrder": 5,
+        "rarities": [
+          {
+            "rarity": "COMMON",
+            "dropRate": 100
+          }
+        ]
+      },
+      {
+        "slotOrder": 6,
+        "rarities": [
+          {
+            "rarity": "COMMON",
+            "dropRate": 100
+          }
+        ]
+      },
+      {
+        "slotOrder": 7,
+        "rarities": [
+          {
+            "rarity": "COMMON",
+            "dropRate": 100
+          }
+        ]
+      },
+      {
+        "slotOrder": 8,
+        "rarities": [
+          {
+            "rarity": "COMMON",
+            "dropRate": 100
+          }
+        ]
+      },
+      {
+        "slotOrder": 9,
+        "rarities": [
+          {
+            "rarity": "COMMON",
+            "dropRate": 100
+          }
+        ]
+      },
+      {
+        "slotOrder": 10,
+        "rarities": [
+          {
+            "rarity": "COMMON",
+            "dropRate": 100
+          }
+        ]
+      }
+    ]
+  },
+  "message": "Slot configurations updated successfully"
+}
+```
 
 ## Condiciones para integrar
 
@@ -157,12 +296,16 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia t√©cnica breve
 
-- `sp_create_pack_slot_config`
-  - Recibe: `p_config JSONB`.
-  - Devuelve: `OUT p_configuration JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_create_pack_slot_config(
+  IN p_config JSONB,
+  OUT p_configuration JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/pack/pack.controller.ts` ¬∑ `collector_app/src/pack/pack.service.ts` ¬∑ `collector_app/src/pack/dto/configs.dto.ts`.
 
-Revisi√≥n local: 4 de diciembre de 2026. La presencia de c√≥digo o definiciones locales no confirma su despliegue.
+Revisi√≥n local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de c√≥digo o definiciones locales no confirma su despliegue.

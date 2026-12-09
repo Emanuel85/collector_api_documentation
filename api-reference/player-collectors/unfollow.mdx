@@ -23,7 +23,26 @@ No necesita body para esta operación.
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `playerCollectorId`, `playerId`, `collector`, `id`, `name`. La forma anidada corresponde al resultado del recurso.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "p_removed_album": {
+      "playerCollectorId": 1,
+      "playerId": 1,
+      "collector": {
+        "id": 1,
+        "name": "Ejemplo"
+      }
+    }
+  },
+  "message": "Collector remove successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -40,12 +59,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_unfollow_collector`
-  - Recibe: `p_id_player INT`, `p_id_collector INT`.
-  - Devuelve: `OUT p_removed_album JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_unfollow_collector(
+  IN p_id_player INT,
+  IN p_id_collector INT,
+  OUT p_removed_album JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/player-collector/player-collector.controller.ts` · `collector_app/src/player-collector/player-collector.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

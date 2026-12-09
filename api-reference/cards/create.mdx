@@ -37,15 +37,44 @@ Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticaci�
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
   "cards": [
     {
       "rarityId": 1,
-      "templateId": 1,
-      "cardNumber": 1,
-      "imageUrl": "cards/front/00000000-0000-4000-8000-000000000001.webp",
-      "name": "Nombre de ejemplo"
+      "templateId": 2,
+      "cardNumber": 3,
+      "name": "Ejemplo 36",
+      "description": "Carta de primera generación",
+      "imageUrl": "pikachu-front.png",
+      "backImageUrl": null
+    },
+    {
+      "rarityId": 1,
+      "templateId": 2,
+      "cardNumber": 4,
+      "name": "Ejemplo 37",
+      "description": "Carta de primera generación",
+      "imageUrl": "charizard-front.png"
+    },
+    {
+      "rarityId": 1,
+      "templateId": 2,
+      "cardNumber": 5,
+      "name": "Ejemplo 38",
+      "description": "Carta de primera generación",
+      "imageUrl": "pikachu-front.png",
+      "backImageUrl": null
+    },
+    {
+      "rarityId": 3,
+      "templateId": 2,
+      "cardNumber": 6,
+      "name": "Ejemplo 39",
+      "description": "Carta de primera generación",
+      "imageUrl": "charizard-front.png"
     }
   ]
 }
@@ -54,6 +83,48 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 ## Respuesta
 
 **HTTP 201.** `status`, `message` y `data` como arreglo de Cards creadas. Cada Card incluye id, collectorId, cardNumber, name, description, imageUrl, backImageUrl, createDate, isActive, rarity y template. La rareza incluye id, name, color y sortOrder; el template incluye su identificación, imagen, maxAttributes y templateSlots.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "id": 1,
+      "collectorId": 1,
+      "cardNumber": 1,
+      "name": "Card de ejemplo",
+      "description": "Descripción de ejemplo",
+      "imageUrl": "cards/front/ejemplo.webp",
+      "backImageUrl": null,
+      "createDate": "2026-12-09T15:00:00.000Z",
+      "isActive": true,
+      "rarity": {
+        "id": 1,
+        "name": "COMMON",
+        "color": "#915bd7",
+        "sortOrder": 1
+      },
+      "template": {
+        "id": 1,
+        "name": "Template de ejemplo",
+        "description": "Descripción de ejemplo",
+        "maxAttributes": 1,
+        "imageTemplate": "templates/image/ejemplo.webp",
+        "isActive": true,
+        "templateSlots": [
+          {
+            "id": 1,
+            "sortOrder": 1
+          }
+        ]
+      }
+    }
+  ],
+  "message": "Cards created successfully"
+}
+```
 
 ## Condiciones para integrar
 
@@ -80,12 +151,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_createcards`
-  - Recibe: `p_id_collector INT`, `p_cards JSONB`.
-  - Devuelve: `OUT p_created_cards JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_createcards(
+  IN p_id_collector INT,
+  IN p_cards JSONB,
+  OUT p_created_cards JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/cards/cards.controller.ts` · `collector_app/src/cards/cards.service.ts` · `collector_app/src/cards/dto/createCards.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

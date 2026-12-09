@@ -25,6 +25,19 @@ No recibe body.
 
 **HTTP 200.** `status`, `message` y `data` con `playerId` y `accountStatus`.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "playerId": 1,
+    "accountStatus": "ACTIVE"
+  },
+  "message": "Player account status retrieved successfully"
+}
+```
+
 ## Condiciones para integrar
 
 - Permite al SuperAdmin consultar el estado del registro objetivo; no convierte su sesión en una sesión del titular.
@@ -43,12 +56,16 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_getplayer_by_id`
-  - Recibe: `p_id INTEGER`.
-  - Devuelve: `JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_getplayer_by_id(
+  IN p_id INTEGER
+)
+RETURNS JSONB;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/player/player.controller.ts` · `collector_app/src/player/player.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

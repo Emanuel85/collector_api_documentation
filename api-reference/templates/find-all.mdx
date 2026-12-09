@@ -19,6 +19,8 @@ No recibe body.
 
 **HTTP 200.** El servicio devuelve `status: "success"` y `message`. El service construye el resultado del recurso. La definición SQL completa de esta llamada no está disponible; no se fija aquí un esquema de datos no verificado.
 
+<Note>La estructura interna de esta respuesta no puede completarse con suficiente certeza a partir de las fuentes locales disponibles. Falta contrastar la salida de la rutina o una respuesta de prueba; no se publica un JSON supuesto.</Note>
+
 ## Errores y tratamiento
 
 | HTTP | Código o categoría | Cuándo considerarlo |
@@ -29,10 +31,10 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_findalltemplates`: llamada observada en el backend; firma completa no disponible en las fuentes SQL locales.
+`fn_findalltemplates`: la firma completa no está disponible en las fuentes consultadas.
 
 ## Fuentes de contraste
 
 `collector_app/src/template/template.controller.ts` · `collector_app/src/template/template.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

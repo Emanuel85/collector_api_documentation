@@ -23,16 +23,66 @@ No exige una sesión KiVo previa; sí la credencial específica indicada en el b
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
-  "idToken": "<ID_TOKEN_GOOGLE>",
-  "platform": "ANDROID"
+  "idToken": "<CREDENCIAL_DE_EJEMPLO>",
+  "platform": "WEB",
+  "deviceName": "Chrome - Windows"
 }
 ```
 
 ## Respuesta
 
 **HTTP 201.** Devuelve `status`, `message` y `data`. Si requiere registro: `requiresOnboarding: true`, `onboardingToken` y `profile` con email, name, lastname y avatar. Si autentica: `requiresOnboarding: false`, `player`, `session`, `accessToken` y `refreshToken`.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "requiresOnboarding": false,
+    "player": {
+      "idPlayer": 1,
+      "playerName": "JugadorDemo",
+      "playerTag": 1,
+      "name": "Nombre",
+      "lastname": "Apellido",
+      "email": "jugador@example.com",
+      "avatar": null,
+      "isSuperadmin": false
+    },
+    "session": {
+      "idPlayerSession": 1,
+      "expiresAt": "2026-12-10T15:00:00.000Z"
+    },
+    "accessToken": "<ACCESS_TOKEN>",
+    "refreshToken": "<REFRESH_TOKEN>"
+  },
+  "message": "Authentication successful"
+}
+```
+
+Si Google requiere completar el registro:
+
+```json
+{
+  "status": "onboarding_required",
+  "data": {
+    "requiresOnboarding": true,
+    "onboardingToken": "<ONBOARDING_TOKEN>",
+    "profile": {
+      "email": "jugador@example.com",
+      "name": "Nombre",
+      "lastname": "Apellido",
+      "avatar": null
+    }
+  },
+  "message": "Player onboarding is required"
+}
+```
 
 ## Condiciones para integrar
 
@@ -52,12 +102,29 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_find_player_by_google_subject`
-  - Recibe: `p_google_subject VARCHAR`, `p_email_hmac VARCHAR`.
-  - Devuelve: `TABLE ( id_player INT, player_name VARCHAR, player_tag INT, name VARCHAR, lastname VARCHAR, email VARCHAR, avatar VARCHAR, is_superadmin BOOLEAN, account_status VARCHAR, registration_available_at TIMESTAMPTZ, reactivation_available_at TIMESTAMPTZ )`.
+```sql
+-- FUNCTION: firma de referencia
+fn_find_player_by_google_subject(
+  IN p_google_subject VARCHAR,
+  IN p_email_hmac VARCHAR
+)
+RETURNS TABLE (
+  id_player INT,
+  player_name VARCHAR,
+  player_tag INT,
+  name VARCHAR,
+  lastname VARCHAR,
+  email VARCHAR,
+  avatar VARCHAR,
+  is_superadmin BOOLEAN,
+  account_status VARCHAR,
+  registration_available_at TIMESTAMPTZ,
+  reactivation_available_at TIMESTAMPTZ
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/auth/auth.controller.ts` · `collector_app/src/auth/auth.service.ts` · `collector_app/src/auth/dto/google-auth.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

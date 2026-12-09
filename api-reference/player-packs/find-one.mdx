@@ -25,6 +25,129 @@ No recibe body.
 
 **HTTP 200.** `status`, `message` y `data` con `id`, `collectorId`, `name`, `description`, `imageUrl`, `tearStripImageUrl`, `cardsQuantity`, `quantity` y `configurations`. Cada configuración agrupa `quantity`, `playerPackIds` y `configSnapshot`.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "id": 1,
+    "collectorId": 1,
+    "name": "Pack de ejemplo",
+    "description": "Descripción de ejemplo",
+    "imageUrl": "packs/image/ejemplo.webp",
+    "tearStripImageUrl": "packs/tear-strip/ejemplo.webp",
+    "cardsQuantity": 10,
+    "quantity": 1,
+    "configurations": [
+      {
+        "quantity": 1,
+        "playerPackIds": [
+          1
+        ],
+        "configSnapshot": {
+          "collectorTypeId": 1,
+          "cardsQuantity": 10,
+          "slots": [
+            {
+              "slotOrder": 1,
+              "rarities": [
+                {
+                  "rarity": "COMMON",
+                  "dropRate": 100
+                }
+              ]
+            },
+            {
+              "slotOrder": 2,
+              "rarities": [
+                {
+                  "rarity": "COMMON",
+                  "dropRate": 100
+                }
+              ]
+            },
+            {
+              "slotOrder": 3,
+              "rarities": [
+                {
+                  "rarity": "COMMON",
+                  "dropRate": 100
+                }
+              ]
+            },
+            {
+              "slotOrder": 4,
+              "rarities": [
+                {
+                  "rarity": "COMMON",
+                  "dropRate": 100
+                }
+              ]
+            },
+            {
+              "slotOrder": 5,
+              "rarities": [
+                {
+                  "rarity": "COMMON",
+                  "dropRate": 100
+                }
+              ]
+            },
+            {
+              "slotOrder": 6,
+              "rarities": [
+                {
+                  "rarity": "COMMON",
+                  "dropRate": 100
+                }
+              ]
+            },
+            {
+              "slotOrder": 7,
+              "rarities": [
+                {
+                  "rarity": "COMMON",
+                  "dropRate": 100
+                }
+              ]
+            },
+            {
+              "slotOrder": 8,
+              "rarities": [
+                {
+                  "rarity": "COMMON",
+                  "dropRate": 100
+                }
+              ]
+            },
+            {
+              "slotOrder": 9,
+              "rarities": [
+                {
+                  "rarity": "COMMON",
+                  "dropRate": 100
+                }
+              ]
+            },
+            {
+              "slotOrder": 10,
+              "rarities": [
+                {
+                  "rarity": "COMMON",
+                  "dropRate": 100
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "message": "Player pack retrieved successfully"
+}
+```
+
 ## Condiciones para integrar
 
 - `packId` identifica la definición del Pack. Para abrir una unidad utilizar uno de los `playerPackIds`.
@@ -44,12 +167,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_findone_player_pack`
-  - Recibe: `p_player_id INT`, `p_pack_id INT`.
-  - Devuelve: `JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_findone_player_pack(
+  p_player_id INT,
+  p_pack_id INT
+)
+RETURNS JSONB;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/player_pack/player_pack.controller.ts` · `collector_app/src/player_pack/player_pack.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

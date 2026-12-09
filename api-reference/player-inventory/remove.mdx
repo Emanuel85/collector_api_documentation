@@ -32,11 +32,13 @@ Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autent
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
   "items": [
     {
-      "inventoryId": 1,
+      "inventoryId": 2,
       "quantity": 1
     }
   ]
@@ -45,7 +47,40 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 ## Respuesta
 
-**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `inventoryId`, `player`, `id`, `name`, `card`, `collector`, `grade`, `quantityRemoved`, `remainingQuantity`, `inventoryItemDeleted`, `cardUnlockPreserved`. La forma anidada corresponde al resultado del recurso.
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data.p_removed_items` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "p_removed_items": [
+      {
+        "inventoryId": 1,
+        "player": {
+          "id": 1,
+          "name": "Ejemplo"
+        },
+        "card": {
+          "id": 1,
+          "name": "Ejemplo"
+        },
+        "collector": {
+          "id": 1,
+          "name": "Ejemplo"
+        },
+        "grade": 8.5,
+        "quantityRemoved": 1,
+        "remainingQuantity": 0,
+        "inventoryItemDeleted": true,
+        "cardUnlockPreserved": true
+      }
+    ]
+  },
+  "message": "Items remove successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -62,12 +97,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_remove_inventory`
-  - Recibe: `p_id_player INT`, `p_items JSONB`.
-  - Devuelve: `OUT p_removed_items JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_remove_inventory(
+  IN p_id_player INT,
+  IN p_items JSONB,
+  OUT p_removed_items JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/player-inventory/player-inventory.controller.ts` · `collector_app/src/player-inventory/player-inventory.service.ts` · `collector_app/src/player-inventory/dto/removeItems.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

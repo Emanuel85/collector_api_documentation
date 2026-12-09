@@ -19,6 +19,19 @@ No necesita body para esta operación.
 
 **HTTP 200.** `status` y `data` con `checkedCount`, `completedCount` y `communicationFailureCount`.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "checkedCount": 1,
+    "completedCount": 1,
+    "communicationFailureCount": 0
+  }
+}
+```
+
 ## Condiciones para integrar
 
 - La petición no recibe builds ni identidad de jugador en el body.
@@ -37,15 +50,31 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_get_pending_release_build_checks`
-  - Recibe: `p_limit INTEGER`.
-  - Devuelve: `TABLE ( tracking_id INTEGER )`.
-- `sp_process_release_build_check`
-  - Recibe: `p_tracking_id INTEGER`, `p_action VARCHAR`, `p_attempt_token UUID`, `p_available BOOLEAN`, `p_error_code VARCHAR`, `p_error_message VARCHAR`.
-  - Devuelve: `OUT p_result JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_get_pending_release_build_checks(
+  IN p_limit INTEGER DEFAULT 20
+)
+RETURNS TABLE (
+  tracking_id INTEGER
+);
+```
+
+```sql
+-- PROCEDURE: firma de referencia
+sp_process_release_build_check(
+  IN p_tracking_id INTEGER,
+  IN p_action VARCHAR,
+  IN p_attempt_token UUID,
+  IN p_available BOOLEAN,
+  IN p_error_code VARCHAR,
+  IN p_error_message VARCHAR,
+  OUT p_result JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/release/release-worker.controller.ts` · `collector_app/src/release/release.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -24,7 +24,127 @@ No recibe body.
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `collectorTypeId`, `collectorType`, `cardsQuantity`, `slots`, `slotOrder`, `rarities`, `rarityId`, `rarity`, `dropRate`. La forma anidada corresponde al resultado del recurso.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "fn_findone_pack_slot_config": {
+        "collectorTypeId": 1,
+        "collectorType": "COMMUNITY",
+        "cardsQuantity": 10,
+        "slots": [
+          {
+            "slotOrder": 1,
+            "rarities": [
+              {
+                "rarityId": 1,
+                "rarity": "COMMON",
+                "dropRate": 100
+              }
+            ]
+          },
+          {
+            "slotOrder": 2,
+            "rarities": [
+              {
+                "rarityId": 1,
+                "rarity": "COMMON",
+                "dropRate": 100
+              }
+            ]
+          },
+          {
+            "slotOrder": 3,
+            "rarities": [
+              {
+                "rarityId": 1,
+                "rarity": "COMMON",
+                "dropRate": 100
+              }
+            ]
+          },
+          {
+            "slotOrder": 4,
+            "rarities": [
+              {
+                "rarityId": 1,
+                "rarity": "COMMON",
+                "dropRate": 100
+              }
+            ]
+          },
+          {
+            "slotOrder": 5,
+            "rarities": [
+              {
+                "rarityId": 1,
+                "rarity": "COMMON",
+                "dropRate": 100
+              }
+            ]
+          },
+          {
+            "slotOrder": 6,
+            "rarities": [
+              {
+                "rarityId": 1,
+                "rarity": "COMMON",
+                "dropRate": 100
+              }
+            ]
+          },
+          {
+            "slotOrder": 7,
+            "rarities": [
+              {
+                "rarityId": 1,
+                "rarity": "COMMON",
+                "dropRate": 100
+              }
+            ]
+          },
+          {
+            "slotOrder": 8,
+            "rarities": [
+              {
+                "rarityId": 1,
+                "rarity": "COMMON",
+                "dropRate": 100
+              }
+            ]
+          },
+          {
+            "slotOrder": 9,
+            "rarities": [
+              {
+                "rarityId": 1,
+                "rarity": "COMMON",
+                "dropRate": 100
+              }
+            ]
+          },
+          {
+            "slotOrder": 10,
+            "rarities": [
+              {
+                "rarityId": 1,
+                "rarity": "COMMON",
+                "dropRate": 100
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "message": "Slot configuration retrieved successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -39,12 +159,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_findone_pack_slot_config`
-  - Recibe: `p_collector_type_id INT`, `p_cards_quantity INT`.
-  - Devuelve: `JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_findone_pack_slot_config(
+  p_collector_type_id INT,
+  p_cards_quantity INT
+)
+RETURNS JSONB;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

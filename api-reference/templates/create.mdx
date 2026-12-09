@@ -29,15 +29,23 @@ No declara guard de autenticación en el controller revisado. Esto describe la i
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
-  "name": "Nombre de ejemplo",
-  "description": "Descripción de ejemplo",
-  "maxAttribute": 1,
-  "imageTemplate": "templates/image/00000000-0000-4000-8000-000000000003.webp",
+  "name": "Ejemplo 124",
+  "description": "Template básico de tres atributos",
+  "maxAttribute": 3,
+  "imageTemplate": "https://example.com/template-a.png",
   "templateSlots": [
     {
       "sortOrder": 1
+    },
+    {
+      "sortOrder": 2
+    },
+    {
+      "sortOrder": 3
     }
   ]
 }
@@ -45,7 +53,32 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 ## Respuesta
 
-**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data.p_template` contiene el resultado JSON de la operación. Entre sus campos aparecen `id`, `name`, `description`, `maxAttributes`, `imageTemplate`, `isActive`, `templateSlots`, `sortOrder`. La forma anidada corresponde al resultado del recurso.
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data.p_template` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "p_template": {
+      "id": 1,
+      "name": "Template de ejemplo",
+      "description": "Descripción de ejemplo",
+      "maxAttributes": 1,
+      "imageTemplate": "templates/image/ejemplo.webp",
+      "isActive": true,
+      "templateSlots": [
+        {
+          "id": 1,
+          "sortOrder": 1
+        }
+      ]
+    }
+  },
+  "message": "Template created successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -60,12 +93,20 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_createtemplate`
-  - Recibe: `p_name VARCHAR(100)`, `p_description VARCHAR(255)`, `p_max_attributes INT`, `p_image_template VARCHAR(255)`, `p_template_slots JSONB`.
-  - Devuelve: `OUT p_template JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_createtemplate(
+  IN p_name VARCHAR(100),
+  IN p_description VARCHAR(255),
+  IN p_max_attributes INT,
+  IN p_image_template VARCHAR(255),
+  IN p_template_slots JSONB,
+  OUT p_template JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/template/template.controller.ts` · `collector_app/src/template/template.service.ts` · `collector_app/src/template/dto/create-template.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

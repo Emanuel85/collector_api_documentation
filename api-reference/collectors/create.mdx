@@ -28,23 +28,40 @@ Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autent
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
-  "name": "Nombre de ejemplo",
-  "description": "Descripción de ejemplo",
-  "totalCards": 5,
+  "name": "Ejemplo 23",
+  "description": "El siguiente collector se define para documentacion",
+  "totalCards": 10,
+  "imageUrl": "digimon.png",
+  "backImageUrl": "https://example.com/new-back.jpg",
   "categories_id": [
-    1
+    1,
+    2
   ],
-  "imageUrl": "cards/front/00000000-0000-4000-8000-000000000001.webp",
-  "backImageUrl": "collectors/card-back/00000000-0000-4000-8000-000000000002.webp",
-  "collectorTypeId": 1
+  "collectorTypeId": 2,
+  "visibility": "PRIVATE"
 }
 ```
 
 ## Respuesta
 
 **HTTP 201.** `status`, `message` y `data` transformado por CollectorEntity con `id` y `name` de la colección creada.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "id": 1,
+    "name": "Ejemplo"
+  },
+  "message": "Collector created successfully"
+}
+```
 
 ## Condiciones para integrar
 
@@ -66,12 +83,25 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_createcollector`
-  - Recibe: `p_name VARCHAR(40)`, `p_description VARCHAR(255)`, `p_total_card INT`, `p_image_url VARCHAR(255)`, `p_back_image_url VARCHAR(255)`, `p_categories_id INT[]`, `p_collector_type_id INT`, `p_visibility VARCHAR(10)`, `p_owner_player_id INT`.
-  - Devuelve: `OUT p_id INT; OUT p_collector_name VARCHAR(40)`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_createcollector(
+  IN p_name VARCHAR(40),
+  IN p_description VARCHAR(255),
+  IN p_total_card INT,
+  IN p_image_url VARCHAR(255),
+  IN p_back_image_url VARCHAR(255),
+  IN p_categories_id INT[],
+  IN p_collector_type_id INT,
+  IN p_visibility VARCHAR(10),
+  IN p_owner_player_id INT,
+  OUT p_id INT,
+  OUT p_collector_name VARCHAR(40)
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts` · `collector_app/src/collector/dto/create-collector.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

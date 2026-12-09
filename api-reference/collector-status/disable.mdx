@@ -23,7 +23,30 @@ No necesita body para esta operación.
 
 ## Respuesta
 
-**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `collector`, `id`, `name`, `previousStatus`, `status`. La forma anidada corresponde al resultado del recurso.
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "collector": {
+      "id": 1,
+      "name": "Ejemplo"
+    },
+    "previousStatus": {
+      "id": 2,
+      "name": "PUBLISHED"
+    },
+    "status": {
+      "id": 1,
+      "name": "DISABLED"
+    }
+  },
+  "message": "Collector disabled successfully."
+}
+```
 
 ## Errores y tratamiento
 
@@ -40,12 +63,16 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_disable_collector`
-  - Recibe: `p_id_collector INT`.
-  - Devuelve: `OUT p_disable JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_disable_collector(
+  IN p_id_collector INT,
+  OUT p_disable JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -35,11 +35,19 @@ Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autent
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
   "items": [
     {
-      "cardId": 1,
+      "cardId": 11,
+      "quantity": 3,
+      "grade": 8.5,
+      "originId": 1
+    },
+    {
+      "cardId": 12,
       "quantity": 1,
       "grade": 8.5,
       "originId": 1
@@ -50,7 +58,44 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 ## Respuesta
 
-**HTTP 201.** `status`, `message` y `data` como arreglo de incorporaciones al inventario. Cada ítem incluye inventoryId, player, card, collector, quantity, grade, origin, sourcePlayer, inventoryItemCreated y cardUnlocked.
+**HTTP 201.** `status`, `message` y `data.p_inventory` como arreglo de incorporaciones al inventario. Cada ítem incluye inventoryId, player, card, collector, quantity, grade, origin, sourcePlayer, inventoryItemCreated y cardUnlocked.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "p_inventory": [
+      {
+        "inventoryId": 1,
+        "player": {
+          "id": 1,
+          "name": "Ejemplo"
+        },
+        "card": {
+          "id": 1,
+          "name": "Ejemplo"
+        },
+        "collector": {
+          "id": 1,
+          "name": "Ejemplo"
+        },
+        "quantity": 1,
+        "grade": 8.5,
+        "origin": {
+          "id": 1,
+          "name": "Ejemplo"
+        },
+        "sourcePlayer": null,
+        "inventoryItemCreated": true,
+        "cardUnlocked": true
+      }
+    ]
+  },
+  "message": "Items added successfully"
+}
+```
 
 ## Condiciones para integrar
 
@@ -71,12 +116,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_add_inventory`
-  - Recibe: `p_id_player INT`, `p_items JSONB`.
-  - Devuelve: `OUT p_inventory JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_add_inventory(
+  IN p_id_player INT,
+  IN p_items JSONB,
+  OUT p_inventory JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/player-inventory/player-inventory.controller.ts` · `collector_app/src/player-inventory/player-inventory.service.ts` · `collector_app/src/player-inventory/dto/addItems.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

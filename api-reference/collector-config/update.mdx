@@ -27,9 +27,29 @@ Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticaci�
 | `startDate` | `string o null` | No | IsDateString |
 | `endDate` | `string o null` | No | IsDateString |
 
+Ejemplo de solicitud contrastado con el DTO y el servicio; utiliza valores ficticios.
+
+```json
+{
+  "maxPlayers": 100
+}
+```
+
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `maxPlayers`, `startDate`, `endDate`. La forma anidada corresponde al resultado del recurso.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "maxPlayers": 100
+  },
+  "message": "Collector configuration updated successfully."
+}
+```
 
 ## Errores y tratamiento
 
@@ -46,12 +66,22 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_update_collector_config`
-  - Recibe: `p_id_collector INT`, `p_max_players INT`, `p_change_max_players BOOLEAN`, `p_start_date TIMESTAMP`, `p_change_start_date BOOLEAN`, `p_end_date TIMESTAMP`, `p_change_end_date BOOLEAN`.
-  - Devuelve: `OUT p_changes JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_update_collector_config(
+  IN p_id_collector INT,
+  IN p_max_players INT,
+  IN p_change_max_players BOOLEAN,
+  IN p_start_date TIMESTAMP,
+  IN p_change_start_date BOOLEAN,
+  IN p_end_date TIMESTAMP,
+  IN p_change_end_date BOOLEAN,
+  OUT p_changes JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/collector_config/collector_config.controller.ts` · `collector_app/src/collector_config/collector_config.service.ts` · `collector_app/src/collector_config/dto/update-collector_config.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

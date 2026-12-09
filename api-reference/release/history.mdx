@@ -27,6 +27,20 @@ No recibe body.
 
 **HTTP 200.** `status` y `data` con `page`, `limit`, `total` e `items`. Cada ítem identifica component, recordId, version, recordedAt y details propios del componente.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "page": 1,
+    "limit": 20,
+    "total": 0,
+    "items": []
+  }
+}
+```
+
 ## Errores y tratamiento
 
 | HTTP | Código o categoría | Cuándo considerarlo |
@@ -44,12 +58,20 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_get_release_versions_history`
-  - Recibe: `p_actor_player_id INTEGER`, `p_session_id INTEGER`, `p_component VARCHAR`, `p_page INTEGER`, `p_limit INTEGER`.
-  - Devuelve: `JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_get_release_versions_history(
+  IN p_actor_player_id INTEGER,
+  IN p_session_id INTEGER,
+  IN p_component VARCHAR DEFAULT NULL,
+  IN p_page INTEGER DEFAULT 1,
+  IN p_limit INTEGER DEFAULT 20
+)
+RETURNS JSONB;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

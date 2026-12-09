@@ -25,6 +25,15 @@ No necesita body para esta operación.
 
 **HTTP 200.** `status` y `message` de confirmación, sin data.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "message": "Category deleted successfully"
+}
+```
+
 ## Errores y tratamiento
 
 | HTTP | Código o categoría | Cuándo considerarlo |
@@ -36,10 +45,10 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_deletecategory`: llamada observada en el backend; firma completa no disponible en las fuentes SQL locales.
+`sp_deletecategory`: la firma completa no está disponible en las fuentes consultadas.
 
 ## Fuentes de contraste
 
 `collector_app/src/categories/categories.controller.ts` · `collector_app/src/categories/categories.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

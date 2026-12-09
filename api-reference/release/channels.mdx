@@ -19,6 +19,22 @@ No recibe body.
 
 **HTTP 200.** `status` y `data` como arreglo de canales: `code`, `platform`, `googlePlayTrack` e `isDefault`.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "code": "BETA_CLOSED",
+      "platform": "ANDROID",
+      "googlePlayTrack": "alpha",
+      "isDefault": true
+    }
+  ]
+}
+```
+
 ## Errores y tratamiento
 
 | HTTP | Código o categoría | Cuándo considerarlo |
@@ -35,12 +51,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_get_release_channels`
-  - Recibe: `p_actor_player_id INTEGER`, `p_session_id INTEGER`.
-  - Devuelve: `JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_get_release_channels(
+  IN p_actor_player_id INTEGER,
+  IN p_session_id INTEGER
+)
+RETURNS JSONB;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -32,11 +32,17 @@ Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticaci�
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
   "packs": [
     {
       "id": 1,
+      "isActive": true
+    },
+    {
+      "id": 2,
       "isActive": true
     }
   ]
@@ -45,7 +51,22 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `id`, `isActive`. La forma anidada corresponde al resultado del recurso.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "id": 1,
+      "isActive": false
+    }
+  ],
+  "message": "Packs updated active successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -62,12 +83,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_set_pack_active`
-  - Recibe: `p_collector_id INT`, `p_packs JSONB`.
-  - Devuelve: `OUT p_updated_packs JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_set_pack_active(
+  IN p_collector_id INT,
+  IN p_packs JSONB,
+  OUT p_updated_packs JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts` · `collector_app/src/pack/dto/updatePacksActive.dot.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

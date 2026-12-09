@@ -42,6 +42,18 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 **HTTP 200.** `status`, `message` y **`update_fields`**. Esta operación no usa `data` para informar los cambios.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "update_fields": {
+    "name": "Nombre actualizado"
+  },
+  "message": "Player updated successfully"
+}
+```
+
 ## Condiciones para integrar
 
 - Solo puede editarse el perfil del titular autenticado.
@@ -64,15 +76,30 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_getplayer_by_id`
-  - Recibe: `p_id INTEGER`.
-  - Devuelve: `JSONB`.
-- `sp_updateplayer`
-  - Recibe: `p_id_player INT`, `p_player_name VARCHAR`, `p_name VARCHAR`, `p_lastname VARCHAR`, `p_avatar VARCHAR`, `p_banner VARCHAR`, `p_background VARCHAR`.
-  - Devuelve: `OUT p_changes JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_getplayer_by_id(
+  IN p_id INTEGER
+)
+RETURNS JSONB;
+```
+
+```sql
+-- PROCEDURE: firma de referencia
+sp_updateplayer(
+  IN p_id_player INT,
+  IN p_player_name VARCHAR,
+  IN p_name VARCHAR,
+  IN p_lastname VARCHAR,
+  IN p_avatar VARCHAR,
+  OUT p_changes JSONB,
+  IN p_banner VARCHAR DEFAULT NULL,
+  IN p_background VARCHAR DEFAULT NULL
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/player/player.controller.ts` · `collector_app/src/player/player.service.ts` · `collector_app/src/player/dto/update-player.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

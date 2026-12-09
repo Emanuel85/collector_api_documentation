@@ -25,6 +25,15 @@ No necesita body para esta operación.
 
 **HTTP 201.** El service construye status y message de éxito, pero intenta leer p_publish mientras el archivo del procedimiento declara p_archive. Por esa diferencia no se puede prometer un objeto data en la respuesta actual.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "message": "Collector archived successfully."
+}
+```
+
 ## Condiciones para integrar
 
 - Incompatibilidad detectada entre la salida declarada y la lectura del service. Debe revisarla backend; no se corrigió código durante esta tarea.
@@ -44,12 +53,16 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_archive_collector`
-  - Recibe: `p_id_collector INT`.
-  - Devuelve: `OUT p_archive JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_archive_collector(
+  IN p_id_collector INT,
+  OUT p_archive JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

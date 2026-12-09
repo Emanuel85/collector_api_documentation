@@ -22,9 +22,11 @@ Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autent
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
-  "type": "player-avatar"
+  "type": "player-banner"
 }
 ```
 
@@ -32,7 +34,7 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 **HTTP 201.** Objeto directo con `key` y `uploadUrl`, sin envoltorio `status/data`. La URL temporal permite un PUT WebP durante cinco minutos.
 
-Ejemplo de forma de respuesta con valores ficticios:
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
 
 ```json
 {
@@ -61,4 +63,4 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 `collector_app/src/storage/storage.controller.ts` · `collector_app/src/storage/storage.service.ts` · `collector_app/src/storage/dto/create-upload-url.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

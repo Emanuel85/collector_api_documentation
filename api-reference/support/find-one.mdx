@@ -25,6 +25,31 @@ No recibe body.
 
 **HTTP 200.** `status` y `data`: `ticketId`, `reference`, `category`, `message`, `allowContact`, `ticketStatus`, `createdAt`, `closedAt`, `closeReason`, `contact` y `notifications`. `contact` informa `allowed`, `email` y `reason`; cada notificación incluye estado e intentos.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "ticketId": 1,
+    "reference": "KIVO-1",
+    "category": "BUG",
+    "message": "Mensaje de ejemplo sobre un problema observado en la aplicación.",
+    "allowContact": true,
+    "ticketStatus": "OPEN",
+    "createdAt": "2026-12-09T15:00:00.000Z",
+    "closedAt": null,
+    "closeReason": null,
+    "contact": {
+      "allowed": true,
+      "email": "jugador@example.com",
+      "reason": null
+    },
+    "notifications": []
+  }
+}
+```
+
 ## Errores y tratamiento
 
 | HTTP | Código o categoría | Cuándo considerarlo |
@@ -42,12 +67,18 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_get_support_ticket_by_id`
-  - Recibe: `p_actor_player_id integer`, `p_session_id integer`, `p_ticket_id integer`.
-  - Devuelve: `jsonb`.
+```sql
+-- FUNCTION: firma de referencia
+fn_get_support_ticket_by_id(
+  p_actor_player_id integer,
+  p_session_id integer,
+  p_ticket_id integer
+)
+RETURNS jsonb;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/support/support.controller.ts` · `collector_app/src/support/support.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

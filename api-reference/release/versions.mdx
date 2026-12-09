@@ -19,6 +19,30 @@ No recibe body.
 
 **HTTP 200.** `status` y `data` con `backend.version`, `database.version` y `app` como arreglo de versiones/builds por canal.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "backend": {
+      "version": "0.4.0"
+    },
+    "database": {
+      "version": "0.1.5"
+    },
+    "app": [
+      {
+        "channelCode": "BETA_CLOSED",
+        "platform": "ANDROID",
+        "version": "0.3.0",
+        "build": 21
+      }
+    ]
+  }
+}
+```
+
 ## Condiciones para integrar
 
 - Esta consulta no requiere versión ni build instalada. No sustituye a `/release/check`.
@@ -35,12 +59,16 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_get_release_versions`
-  - Recibe: `p_backend_version VARCHAR`.
-  - Devuelve: `JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_get_release_versions(
+  IN p_backend_version VARCHAR
+)
+RETURNS JSONB;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

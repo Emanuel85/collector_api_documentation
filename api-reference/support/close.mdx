@@ -25,6 +25,25 @@ No necesita body para esta operación.
 
 **HTTP 200.** `status` y `data`: `ticketId`, `reference`, `ticketStatus`, `closedAt`, `closeReason`, `alreadyClosed`, `notificationId`, `notificationStatus` y `notificationReason`.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "ticketId": 1,
+    "reference": "KIVO-1",
+    "ticketStatus": "CLOSED",
+    "closedAt": "2026-12-09T15:00:00.000Z",
+    "closeReason": "Consulta resuelta",
+    "alreadyClosed": false,
+    "notificationId": 2,
+    "notificationStatus": "ACCEPTED",
+    "notificationReason": null
+  }
+}
+```
+
 ## Condiciones para integrar
 
 - Un fallo del correo posterior no significa que el cierre haya fallado.
@@ -47,12 +66,18 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_close_support_ticket`
-  - Recibe: `p_actor_player_id INTEGER`, `p_session_id INTEGER`, `p_ticket_id INTEGER`.
-  - Devuelve: `OUT p_result JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_close_support_ticket(
+  IN p_actor_player_id INTEGER,
+  IN p_session_id INTEGER,
+  IN p_ticket_id INTEGER,
+  OUT p_result JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/support/support.controller.ts` · `collector_app/src/support/support.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

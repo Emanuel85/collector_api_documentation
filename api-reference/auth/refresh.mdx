@@ -21,15 +21,30 @@ No exige una sesión KiVo previa; sí la credencial específica indicada en el b
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
-  "refreshToken": "<REFRESH_TOKEN>"
+  "refreshToken": "<CREDENCIAL_DE_EJEMPLO>"
 }
 ```
 
 ## Respuesta
 
 **HTTP 201.** `status`, `message` y `data` con `accessToken` y `refreshToken` nuevos. Conservar el nuevo refresh token para la siguiente renovación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "accessToken": "<ACCESS_TOKEN>",
+    "refreshToken": "<REFRESH_TOKEN>"
+  },
+  "message": "Token refreshed successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -46,12 +61,20 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_rotate_player_session`
-  - Recibe: `p_id_player_session INT`, `p_fk_player INT`, `p_current_refresh_token_hash VARCHAR`, `p_new_refresh_token_hash VARCHAR`.
-  - Devuelve: `OUT p_last_used_at TIMESTAMPTZ; OUT p_updated_at TIMESTAMPTZ`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_rotate_player_session(
+  IN p_id_player_session INT,
+  IN p_fk_player INT,
+  IN p_current_refresh_token_hash VARCHAR,
+  IN p_new_refresh_token_hash VARCHAR,
+  OUT p_last_used_at TIMESTAMPTZ,
+  OUT p_updated_at TIMESTAMPTZ
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/auth/auth.controller.ts` · `collector_app/src/auth/auth.service.ts` · `collector_app/src/auth/dto/refresh-auth.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

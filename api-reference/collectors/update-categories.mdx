@@ -27,6 +27,8 @@ Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticaci�
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
   "categories": [
@@ -38,6 +40,23 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 ## Respuesta
 
 **HTTP 200.** El servicio devuelve `status: "success"` y `message`. El service construye el resultado del recurso. La definición SQL completa de esta llamada no está disponible; no se fija aquí un esquema de datos no verificado.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "p_categories": [
+      {
+        "id": 1,
+        "name": "Ejemplo"
+      }
+    ]
+  },
+  "message": "Category updated successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -52,10 +71,10 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_update_categories_for_collector`: llamada observada en el backend; firma completa no disponible en las fuentes SQL locales.
+`sp_update_categories_for_collector`: la firma completa no está disponible en las fuentes consultadas.
 
 ## Fuentes de contraste
 
 `collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts` · `collector_app/src/collector/dto/update-collector-categories.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

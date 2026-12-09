@@ -26,19 +26,55 @@ Credencial técnica específica de esta integración. No utilizar el JWT de un j
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
+```json
+{
+  "channelCode": "BETA_CLOSED_STAGING",
+  "version": "0.1.0",
+  "build": 2,
+  "updatePolicy": "OPTIONAL",
+  "updateMethod": "FLEXIBLE"
+}
+```
+
+Ejemplo alternativo de solicitud:
+
 ```json
 {
   "channelCode": "BETA_CLOSED",
-  "version": "1.0.1",
-  "build": 21,
+  "version": "0.2.0",
+  "build": 6,
   "updatePolicy": "OPTIONAL",
-  "updateMethod": "FLEXIBLE"
+  "updateMethod": "FLEXIBLE",
+  "description": "Prueba de registro automático"
 }
 ```
 
 ## Respuesta
 
 **HTTP 201 al crear; 200 si ya estaba registrado.** `status` y `data` con trackingId, channelCode, version, build, status, alreadyRegistered, configurationId, configurationStatus, updatePolicy, updateMethod y description.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "trackingId": 1,
+    "channelCode": "BETA_CLOSED",
+    "version": "0.3.0",
+    "build": 21,
+    "status": "TRACKING",
+    "alreadyRegistered": false,
+    "configurationId": 1,
+    "configurationStatus": "PENDING",
+    "updatePolicy": "OPTIONAL",
+    "updateMethod": "FLEXIBLE",
+    "description": null
+  }
+}
+```
 
 ## Condiciones para integrar
 
@@ -65,12 +101,22 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_register_release_app_build`
-  - Recibe: `p_channel_code VARCHAR`, `p_version VARCHAR`, `p_build INTEGER`, `p_update_policy VARCHAR`, `p_update_method VARCHAR`, `p_description VARCHAR`, `p_environment VARCHAR`.
-  - Devuelve: `OUT p_result JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_register_release_app_build(
+  IN p_channel_code VARCHAR,
+  IN p_version VARCHAR,
+  IN p_build INTEGER,
+  IN p_update_policy VARCHAR,
+  IN p_update_method VARCHAR,
+  IN p_description VARCHAR,
+  OUT p_result JSONB,
+  IN p_environment VARCHAR DEFAULT 'LOCAL'
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/release/release-worker.controller.ts` · `collector_app/src/release/release.service.ts` · `collector_app/src/release/dto/release.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -17,7 +17,24 @@ No recibe body.
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, name VARCHAR(45), color VARCHAR(20), sort_order INT `.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "id": 1,
+      "name": "Ejemplo",
+      "color": "#915bd7",
+      "sort_order": 1
+    }
+  ],
+  "message": "Rarities retrieved successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -29,12 +46,21 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_findall_rarities`
-  - Recibe: sin parámetros.
-  - Devuelve: `TABLE( id INT, name VARCHAR(45), color VARCHAR(20), sort_order INT )`.
+```sql
+-- FUNCTION: firma de referencia
+fn_findall_rarities(
+
+)
+RETURNS TABLE (
+  id INT,
+  name VARCHAR(45),
+  color VARCHAR(20),
+  sort_order INT
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/rarity/rarity.controller.ts` · `collector_app/src/rarity/rarity.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

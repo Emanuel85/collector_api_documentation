@@ -19,6 +19,18 @@ No necesita body para esta operación.
 
 **HTTP 201.** `status`, `message` y `data.revokedAt`.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "revokedAt": "2026-12-09T15:00:00.000Z"
+  },
+  "message": "Session closed successfully"
+}
+```
+
 ## Errores y tratamiento
 
 | HTTP | Código o categoría | Cuándo considerarlo |
@@ -33,12 +45,18 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_revoke_player_session`
-  - Recibe: `p_id_player_session INT`, `p_fk_player INT`.
-  - Devuelve: `OUT p_revoked_at TIMESTAMPTZ; OUT p_updated_at TIMESTAMPTZ`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_revoke_player_session(
+  IN p_id_player_session INT,
+  IN p_fk_player INT,
+  OUT p_revoked_at TIMESTAMPTZ,
+  OUT p_updated_at TIMESTAMPTZ
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/auth/auth.controller.ts` · `collector_app/src/auth/auth.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

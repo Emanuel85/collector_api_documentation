@@ -43,6 +43,27 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 **HTTP 200.** `status` y `data` con configurationId, trackingId, channelCode, version, build, revision, updatePolicy, updateMethod, requiredAt, description y alreadyConfigured.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "configurationId": 1,
+    "trackingId": 1,
+    "channelCode": "BETA_CLOSED",
+    "version": "0.3.0",
+    "build": 21,
+    "revision": 1,
+    "updatePolicy": "OPTIONAL",
+    "updateMethod": "FLEXIBLE",
+    "requiredAt": null,
+    "description": null,
+    "alreadyConfigured": false
+  }
+}
+```
+
 ## Condiciones para integrar
 
 - Seleccionar una build confirmada del mismo canal.
@@ -68,12 +89,23 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_configure_release`
-  - Recibe: `p_actor_player_id INTEGER`, `p_session_id INTEGER`, `p_channel_code VARCHAR`, `p_tracking_id INTEGER`, `p_update_policy VARCHAR`, `p_update_method VARCHAR`, `p_required_at TIMESTAMPTZ`, `p_description VARCHAR`.
-  - Devuelve: `OUT p_result JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_configure_release(
+  IN p_actor_player_id INTEGER,
+  IN p_session_id INTEGER,
+  IN p_channel_code VARCHAR,
+  IN p_tracking_id INTEGER,
+  IN p_update_policy VARCHAR,
+  IN p_update_method VARCHAR,
+  IN p_required_at TIMESTAMPTZ,
+  IN p_description VARCHAR,
+  OUT p_result JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts` · `collector_app/src/release/dto/release.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

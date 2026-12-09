@@ -25,7 +25,7 @@ No recibe body.
 
 **HTTP 200.** `status`, `message` y `data`. Para ACTIVE: `accountStatus`, `playerName`, `playerTag`, `playerDisplay`, `avatar`, `banner`, `background` y `registeredYear`. Para otro estado devuelve únicamente `accountStatus`.
 
-Ejemplo de forma de respuesta con valores ficticios:
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
 
 ```json
 {
@@ -39,6 +39,18 @@ Ejemplo de forma de respuesta con valores ficticios:
     "banner": null,
     "background": null,
     "registeredYear": 2026
+  },
+  "message": "Player found successfully."
+}
+```
+
+Cuando el perfil no está activo, el objeto público se limita al estado:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "accountStatus": "DELETED_TOTAL"
   },
   "message": "Player found successfully."
 }
@@ -62,12 +74,16 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_get_public_player_by_id`
-  - Recibe: `p_id INTEGER`.
-  - Devuelve: `JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_get_public_player_by_id(
+  IN p_id INTEGER
+)
+RETURNS JSONB;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/player/player.controller.ts` · `collector_app/src/player/player.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

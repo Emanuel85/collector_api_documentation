@@ -24,12 +24,14 @@ Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autent
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
-  "submissionId": "9f470bb7-26a3-40e6-b764-197522b12818",
-  "category": "BUG",
-  "message": "Al consultar mis sobres aparece un error que impide ver las unidades disponibles. Ocurre después de volver a abrir la aplicación y repetir la consulta.",
-  "allowContact": false
+  "submissionId": "fb651ebe-561a-4b51-a716-3393e21871a2",
+  "category": "QUESTION",
+  "message": "Este mensaje es diferente al enviado originalmente. Estamos comprobando que una misma clave de envio no permita registrar otro contenido ni modificar el ticket que ya fue creado.",
+  "allowContact": true
 }
 ```
 
@@ -37,7 +39,7 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 **HTTP 201 al crear; 200 si ya estaba registrado.** `status` y `data` con `ticketId`, `reference`, `ticketStatus`, `alreadyRegistered` y `notificationStatus`.
 
-Ejemplo de forma de respuesta con valores ficticios:
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
 
 ```json
 {
@@ -76,12 +78,21 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_create_support_ticket`
-  - Recibe: `p_player_id INTEGER`, `p_session_id INTEGER`, `p_submission_id UUID`, `p_category VARCHAR`, `p_message TEXT`, `p_allow_contact BOOLEAN`.
-  - Devuelve: `OUT p_result JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_create_support_ticket(
+  IN p_player_id INTEGER,
+  IN p_session_id INTEGER,
+  IN p_submission_id UUID,
+  IN p_category VARCHAR,
+  IN p_message TEXT,
+  IN p_allow_contact BOOLEAN,
+  OUT p_result JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/support/support.controller.ts` · `collector_app/src/support/support.service.ts` · `collector_app/src/support/dto/create-support-ticket.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

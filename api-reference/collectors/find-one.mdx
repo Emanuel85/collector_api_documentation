@@ -23,7 +23,51 @@ No recibe body.
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, name VARCHAR(40), description VARCHAR(255), total_cards INT, create_date TIMESTAMP, image_url VARCHAR(255), back_image_url VARCHAR(255), collector_type JSONB, status JSONB, visibility VARCHAR(10), categories JSON, rarities JSON `.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "id": 1,
+      "name": "Ejemplo",
+      "description": "Descripción de ejemplo",
+      "total_card": 10,
+      "create_date": "2026-12-09T15:00:00.000Z",
+      "image_url": "images/ejemplo.webp",
+      "back_image_url": "images/ejemplo.webp",
+      "collector_type": {
+        "id": 1,
+        "name": "COMMUNITY"
+      },
+      "status": {
+        "id": 1,
+        "name": "PUBLISHED"
+      },
+      "visibility": "PUBLIC",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Ejemplo"
+        }
+      ],
+      "rarities": [
+        {
+          "id": 1,
+          "name": "COMMON",
+          "color": "#915bd7",
+          "sortOrder": 1
+        }
+      ],
+      "followers_count": "1"
+    }
+  ],
+  "message": "Category found successfully."
+}
+```
 
 ## Errores y tratamiento
 
@@ -38,12 +82,30 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_findone_collector`
-  - Recibe: `p_id INT`.
-  - Devuelve: `TABLE( id INT, name VARCHAR(40), description VARCHAR(255), total_cards INT, create_date TIMESTAMP, image_url VARCHAR(255), back_image_url VARCHAR(255), collector_type JSONB, status JSONB, visibility VARCHAR(10), categories JSON, rarities JSON )`.
+```sql
+-- FUNCTION: firma de referencia
+fn_findone_collector(
+  p_id INTEGER
+)
+RETURNS TABLE (
+  id INTEGER,
+  name CHARACTER VARYING,
+  description CHARACTER VARYING,
+  total_card INTEGER,
+  create_date TIMESTAMP WITHOUT TIME ZONE,
+  image_url CHARACTER VARYING,
+  back_image_url CHARACTER VARYING,
+  collector_type JSONB,
+  status JSONB,
+  visibility CHARACTER VARYING,
+  categories JSON,
+  rarities JSON,
+  followers_count BIGINT
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

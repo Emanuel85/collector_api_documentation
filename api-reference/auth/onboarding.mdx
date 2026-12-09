@@ -27,17 +27,51 @@ No exige una sesión KiVo previa; sí la credencial específica indicada en el b
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
-  "onboardingToken": "<ONBOARDING_TOKEN>",
-  "playerName": "JugadorDemo",
-  "platform": "ANDROID"
+  "onboardingToken": "<CREDENCIAL_DE_EJEMPLO>",
+  "playerName": "Ejemplo 18",
+  "name": "Ejemplo 19",
+  "lastname": "Ejemplo 20",
+  "avatar": "URL_DEL_AVATAR",
+  "platform": "WEB",
+  "deviceName": "Postman"
 }
 ```
 
 ## Respuesta
 
 **HTTP 201.** `status`, `message` y `data` con `requiresOnboarding: false`, `player`, `session`, `accessToken` y `refreshToken`.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "requiresOnboarding": false,
+    "player": {
+      "idPlayer": 1,
+      "playerName": "JugadorDemo",
+      "playerTag": 1,
+      "name": "Nombre",
+      "lastname": "Apellido",
+      "email": "jugador@example.com",
+      "avatar": null,
+      "isSuperadmin": false
+    },
+    "session": {
+      "idPlayerSession": 1,
+      "expiresAt": "2026-12-10T15:00:00.000Z"
+    },
+    "accessToken": "<ACCESS_TOKEN>",
+    "refreshToken": "<REFRESH_TOKEN>"
+  },
+  "message": "Player created successfully"
+}
+```
 
 ## Condiciones para integrar
 
@@ -61,18 +95,47 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_createplayer`
-  - Recibe: `p_player_name VARCHAR`, `p_name VARCHAR`, `p_lastname VARCHAR`, `p_email VARCHAR`, `p_avatar VARCHAR`, `p_google_subject VARCHAR`, `p_email_hmac VARCHAR`.
-  - Devuelve: `OUT p_id_player INT; OUT p_create_player_name VARCHAR; OUT p_create_tag INT; OUT p_create_name VARCHAR`.
-- `sp_create_player_session`
-  - Recibe: `p_fk_player INT`, `p_device_name VARCHAR`, `p_platform VARCHAR`, `p_expires_at TIMESTAMPTZ`.
-  - Devuelve: `OUT p_id_player_session INT; OUT p_created_at TIMESTAMPTZ`.
-- `sp_initialize_player_session`
-  - Recibe: `p_id_player_session INT`, `p_fk_player INT`, `p_refresh_token_hash VARCHAR`.
-  - Devuelve: `OUT p_updated_at TIMESTAMPTZ`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_createplayer(
+  IN p_player_name VARCHAR,
+  IN p_name VARCHAR,
+  IN p_lastname VARCHAR,
+  IN p_email VARCHAR,
+  IN p_avatar VARCHAR,
+  IN p_google_subject VARCHAR,
+  IN p_email_hmac VARCHAR,
+  OUT p_id_player INT,
+  OUT p_create_player_name VARCHAR,
+  OUT p_create_tag INT,
+  OUT p_create_name VARCHAR
+);
+```
+
+```sql
+-- PROCEDURE: firma de referencia
+sp_create_player_session(
+  IN p_fk_player INT,
+  IN p_device_name VARCHAR,
+  IN p_platform VARCHAR,
+  IN p_expires_at TIMESTAMPTZ,
+  OUT p_id_player_session INT,
+  OUT p_created_at TIMESTAMPTZ
+);
+```
+
+```sql
+-- PROCEDURE: firma de referencia
+sp_initialize_player_session(
+  IN p_id_player_session INT,
+  IN p_fk_player INT,
+  IN p_refresh_token_hash VARCHAR,
+  OUT p_updated_at TIMESTAMPTZ
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/auth/auth.controller.ts` · `collector_app/src/auth/auth.service.ts` · `collector_app/src/auth/dto/onboarding.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -21,6 +21,16 @@ Sesión KiVo vigente. La identidad del actor procede de esa sesión. Ver [autent
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
+```json
+{
+  "operation": "DELETE_TOTAL"
+}
+```
+
+Ejemplo alternativo de solicitud:
+
 ```json
 {
   "operation": "DISABLE"
@@ -30,6 +40,21 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 ## Respuesta
 
 **HTTP 201 al crear la solicitud; el coordinador también contempla 200 si ya quedó confirmada.** `status`, `message` y `data` con `requestId`, `operation`, `requestStatus` y `expiresAt`. El resultado normal es una solicitud PENDING, todavía sin ejecutar la operación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "requestId": 1,
+    "operation": "DISABLE",
+    "requestStatus": "PENDING",
+    "expiresAt": "2026-12-09T15:10:00.000Z"
+  },
+  "message": "Check your email to confirm the account request"
+}
+```
 
 ## Condiciones para integrar
 
@@ -56,12 +81,19 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_create_player_account_request`
-  - Recibe: `p_player_id INTEGER`, `p_operation VARCHAR`, `p_confirmation_token_hash VARCHAR`.
-  - Devuelve: `OUT p_request_id INTEGER; OUT p_expires_at TIMESTAMPTZ`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_create_player_account_request(
+  IN p_player_id INTEGER,
+  IN p_operation VARCHAR,
+  IN p_confirmation_token_hash VARCHAR,
+  OUT p_request_id INTEGER,
+  OUT p_expires_at TIMESTAMPTZ
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/player/player.controller.ts` · `collector_app/src/player-account/player-account.service.ts` · `collector_app/src/player-account/dto/create-player-account-request.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

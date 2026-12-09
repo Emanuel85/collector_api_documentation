@@ -41,6 +41,20 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 **HTTP 200.** `status` y `data` con el canal guardado: `code`, `platform`, `googlePlayTrack` e `isDefault`.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "code": "BETA_CLOSED",
+    "platform": "ANDROID",
+    "googlePlayTrack": "alpha",
+    "isDefault": true
+  }
+}
+```
+
 ## Errores y tratamiento
 
 | HTTP | Código o categoría | Cuándo considerarlo |
@@ -60,12 +74,21 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_save_release_channel`
-  - Recibe: `p_actor_player_id INTEGER`, `p_session_id INTEGER`, `p_code VARCHAR`, `p_platform VARCHAR`, `p_google_play_track VARCHAR`, `p_is_default BOOLEAN`.
-  - Devuelve: `OUT p_result JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_save_release_channel(
+  IN p_actor_player_id INTEGER,
+  IN p_session_id INTEGER,
+  IN p_code VARCHAR,
+  IN p_platform VARCHAR,
+  IN p_google_play_track VARCHAR,
+  IN p_is_default BOOLEAN,
+  OUT p_result JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts` · `collector_app/src/release/dto/release.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

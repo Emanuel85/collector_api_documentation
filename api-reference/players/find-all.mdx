@@ -17,7 +17,30 @@ No recibe body.
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id_player INTEGER, player_name VARCHAR, player_tag INTEGER, player_display TEXT, name VARCHAR, lastname VARCHAR, email VARCHAR, avatar VARCHAR, create_at TIMESTAMP WITHOUT TIME ZONE, account_status VARCHAR `.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "id_player": 1,
+      "player_name": "JugadorDemo",
+      "player_tag": 1,
+      "player_display": "JugadorDemo#0001",
+      "name": "Ejemplo",
+      "lastname": "Ejemplo",
+      "email": "jugador@example.com",
+      "avatar": "images/ejemplo.webp",
+      "create_at": "2026-12-09T15:00:00.000Z",
+      "account_status": "ACTIVE"
+    }
+  ],
+  "message": "Player retrieved successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -31,12 +54,27 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_getplayers`
-  - Recibe: sin parámetros.
-  - Devuelve: `TABLE( id_player INTEGER, player_name VARCHAR, player_tag INTEGER, player_display TEXT, name VARCHAR, lastname VARCHAR, email VARCHAR, avatar VARCHAR, create_at TIMESTAMP WITHOUT TIME ZONE, account_status VARCHAR )`.
+```sql
+-- FUNCTION: firma de referencia
+fn_getplayers(
+
+)
+RETURNS TABLE (
+  id_player INTEGER,
+  player_name VARCHAR,
+  player_tag INTEGER,
+  player_display TEXT,
+  name VARCHAR,
+  lastname VARCHAR,
+  email VARCHAR,
+  avatar VARCHAR,
+  create_at TIMESTAMP WITHOUT TIME ZONE,
+  account_status VARCHAR
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/player/player.controller.ts` · `collector_app/src/player/player.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

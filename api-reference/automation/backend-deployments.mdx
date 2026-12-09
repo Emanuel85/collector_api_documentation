@@ -37,6 +37,22 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 **HTTP 201 al crear; 200 si ya estaba registrado.** `status` y `data` con version, environment, deploymentId, commitSha, recordedAt y alreadyRegistered.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "version": "0.4.0",
+    "environment": "STAGING",
+    "deploymentId": "despliegue-ejemplo",
+    "commitSha": "commit-ejemplo",
+    "recordedAt": "2026-12-09T15:00:00.000Z",
+    "alreadyRegistered": false
+  }
+}
+```
+
 ## Condiciones para integrar
 
 - Registra un despliegue completado; no ejecuta un despliegue.
@@ -58,12 +74,20 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_register_backend_release`
-  - Recibe: `p_version VARCHAR`, `p_expected_version VARCHAR`, `p_environment VARCHAR`, `p_deployment_id VARCHAR`, `p_commit_sha VARCHAR`.
-  - Devuelve: `OUT p_result JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_register_backend_release(
+  IN p_version VARCHAR,
+  IN p_expected_version VARCHAR,
+  IN p_environment VARCHAR,
+  IN p_deployment_id VARCHAR,
+  IN p_commit_sha VARCHAR,
+  OUT p_result JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/release/release-worker.controller.ts` · `collector_app/src/release/release.service.ts` · `collector_app/src/release/dto/release.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

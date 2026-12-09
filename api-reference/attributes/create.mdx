@@ -47,7 +47,30 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 ## Respuesta
 
-**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `id`, `cardId`, `templateId`, `templateSlotId`, `label`, `imageUrl`, `dataType`, `value`. La forma anidada corresponde al resultado del recurso.
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data.p_created_attributes` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "p_created_attributes": [
+      {
+        "id": 1,
+        "cardId": 1,
+        "templateId": 1,
+        "templateSlotId": 1,
+        "label": "Fuerza",
+        "imageUrl": null,
+        "dataType": "NUMBER",
+        "value": "10"
+      }
+    ]
+  },
+  "message": "Attributes created successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -64,12 +87,16 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_createattributes`
-  - Recibe: `p_attributes JSONB`.
-  - Devuelve: `OUT p_created_attributes JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_createattributes(
+  IN p_attributes JSONB,
+  OUT p_created_attributes JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/attributes/attributes.controller.ts` · `collector_app/src/attributes/attributes.service.ts` · `collector_app/src/attributes/dto/createAttributes.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

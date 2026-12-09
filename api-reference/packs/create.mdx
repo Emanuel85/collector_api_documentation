@@ -44,7 +44,27 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 ## Respuesta
 
-**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `id`, `collectorId`, `name`, `description`, `imageUrl`, `tearStripImageUrl`, `cardsQuantity`, `isActive`, `createdAt`. La forma anidada corresponde al resultado del recurso.
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "id": 1,
+    "collectorId": 1,
+    "name": "Pack de ejemplo",
+    "description": "Descripción de ejemplo",
+    "imageUrl": "packs/image/ejemplo.webp",
+    "tearStripImageUrl": "packs/tear-strip/ejemplo.webp",
+    "cardsQuantity": 10,
+    "isActive": true,
+    "createdAt": "2026-12-09T15:00:00.000Z"
+  },
+  "message": "Pack created successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -62,12 +82,22 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_create_pack`
-  - Recibe: `p_collector_id INT`, `p_name VARCHAR(100)`, `p_description VARCHAR(255)`, `p_image_url VARCHAR(255)`, `p_tear_strip_image_url VARCHAR(255)`, `p_cards_quantity INT`, `p_is_active BOOLEAN`.
-  - Devuelve: `OUT p_pack JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_create_pack(
+  IN p_collector_id INT,
+  IN p_name VARCHAR(100),
+  IN p_description VARCHAR(255),
+  IN p_image_url VARCHAR(255),
+  IN p_tear_strip_image_url VARCHAR(255),
+  IN p_cards_quantity INT,
+  IN p_is_active BOOLEAN,
+  OUT p_pack JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts` · `collector_app/src/pack/dto/create-pack.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

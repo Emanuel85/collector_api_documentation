@@ -23,7 +23,30 @@ No recibe body.
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` collector_type JSONB, config JSONB `.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "collector_type": {
+        "id": 1,
+        "name": "Ejemplo"
+      },
+      "config": {
+        "tradeEnabled": true,
+        "giftEnabled": true,
+        "packEnabled": true,
+        "marketplaceEnabled": false
+      }
+    }
+  ],
+  "message": "Collector type configuration retrieved successfully."
+}
+```
 
 ## Condiciones para integrar
 
@@ -42,12 +65,19 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_find_config_by_collector_type`
-  - Recibe: `p_id_collector_type INT`.
-  - Devuelve: `TABLE( collector_type JSONB, config JSONB )`.
+```sql
+-- FUNCTION: firma de referencia
+fn_find_config_by_collector_type(
+  IN p_id_collector_type INT
+)
+RETURNS TABLE (
+  collector_type JSONB,
+  config JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/collector_type_config/collector_type_config.controller.ts` · `collector_app/src/collector_type_config/collector_type_config.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

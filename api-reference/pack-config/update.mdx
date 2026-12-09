@@ -38,6 +38,8 @@ No declara guard de autenticación en el controller revisado. Esto describe la i
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
   "slots": [
@@ -58,78 +60,6 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
           "dropRate": 100
         }
       ]
-    },
-    {
-      "slotOrder": 3,
-      "rarities": [
-        {
-          "rarity": "COMMON",
-          "dropRate": 100
-        }
-      ]
-    },
-    {
-      "slotOrder": 4,
-      "rarities": [
-        {
-          "rarity": "COMMON",
-          "dropRate": 100
-        }
-      ]
-    },
-    {
-      "slotOrder": 5,
-      "rarities": [
-        {
-          "rarity": "COMMON",
-          "dropRate": 100
-        }
-      ]
-    },
-    {
-      "slotOrder": 6,
-      "rarities": [
-        {
-          "rarity": "COMMON",
-          "dropRate": 100
-        }
-      ]
-    },
-    {
-      "slotOrder": 7,
-      "rarities": [
-        {
-          "rarity": "COMMON",
-          "dropRate": 100
-        }
-      ]
-    },
-    {
-      "slotOrder": 8,
-      "rarities": [
-        {
-          "rarity": "COMMON",
-          "dropRate": 100
-        }
-      ]
-    },
-    {
-      "slotOrder": 9,
-      "rarities": [
-        {
-          "rarity": "COMMON",
-          "dropRate": 100
-        }
-      ]
-    },
-    {
-      "slotOrder": 10,
-      "rarities": [
-        {
-          "rarity": "COMMON",
-          "dropRate": 100
-        }
-      ]
     }
   ]
 }
@@ -138,6 +68,8 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 ## Respuesta
 
 **HTTP 200.** El servicio devuelve `status: "success"` y `message`. El service construye el resultado del recurso. La definición SQL completa de esta llamada no está disponible; no se fija aquí un esquema de datos no verificado.
+
+<Note>La estructura interna de esta respuesta no puede completarse con suficiente certeza a partir de las fuentes locales disponibles. Falta contrastar la salida de la rutina o una respuesta de prueba; no se publica un JSON supuesto.</Note>
 
 ## Condiciones para integrar
 
@@ -154,10 +86,10 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_update_pack_slot_config`: llamada observada en el backend; firma completa no disponible en las fuentes SQL locales.
+`sp_update_pack_slot_config`: la firma completa no está disponible en las fuentes consultadas.
 
 ## Fuentes de contraste
 
 `collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts` · `collector_app/src/pack/dto/updateConfig.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -32,12 +32,18 @@ Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticaci�
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
   "cards": [
     {
-      "id": 1,
-      "isActive": true
+      "id": 17,
+      "isActive": false
+    },
+    {
+      "id": 18,
+      "isActive": false
     }
   ]
 }
@@ -46,6 +52,23 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 ## Respuesta
 
 **HTTP 200.** `status`, `message` y `data.p_changes` con los cambios de disponibilidad del lote.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "p_changes": [
+      {
+        "id": 1,
+        "isActive": false
+      }
+    ]
+  },
+  "message": "Cards status updated successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -62,12 +85,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_updatecardstatus`
-  - Recibe: `p_id_collector INT`, `p_cards JSONB`.
-  - Devuelve: `OUT p_changes JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_updatecardstatus(
+  IN p_id_collector INT,
+  IN p_cards JSONB,
+  OUT p_changes JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/cards/cards.controller.ts` · `collector_app/src/cards/cards.service.ts` · `collector_app/src/cards/dto/updateCards.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

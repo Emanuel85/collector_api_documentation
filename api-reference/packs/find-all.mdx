@@ -23,7 +23,29 @@ No recibe body.
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, collector_id INT, name VARCHAR(100), description VARCHAR(255), image_url VARCHAR(255), tear_strip_image_url VARCHAR(255), cards_quantity INT, is_active BOOLEAN, created_at TIMESTAMP WITH TIME ZONE `.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "id": 1,
+      "collector_id": 1,
+      "name": "Ejemplo",
+      "description": "Descripción de ejemplo",
+      "image_url": "images/ejemplo.webp",
+      "tear_strip_image_url": "images/ejemplo.webp",
+      "cards_quantity": 10,
+      "is_active": true,
+      "created_at": "2026-12-09T15:00:00.000Z"
+    }
+  ],
+  "message": "Packs retrieved successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -38,12 +60,26 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_findall_packs`
-  - Recibe: `p_collector_id INT`.
-  - Devuelve: `TABLE( id INT, collector_id INT, name VARCHAR(100), description VARCHAR(255), image_url VARCHAR(255), tear_strip_image_url VARCHAR(255), cards_quantity INT, is_active BOOLEAN, created_at TIMESTAMP WITH TIME ZONE )`.
+```sql
+-- FUNCTION: firma de referencia
+fn_findall_packs(
+  IN p_collector_id INT
+)
+RETURNS TABLE (
+  id INT,
+  collector_id INT,
+  name VARCHAR(100),
+  description VARCHAR(255),
+  image_url VARCHAR(255),
+  tear_strip_image_url VARCHAR(255),
+  cards_quantity INT,
+  is_active BOOLEAN,
+  created_at TIMESTAMP WITH TIME ZONE
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/pack/pack.controller.ts` · `collector_app/src/pack/pack.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

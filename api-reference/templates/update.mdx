@@ -35,15 +35,42 @@ No declara guard de autenticación en el controller revisado. Esto describe la i
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
-  "name": "Nombre de ejemplo"
+  "maxAttribute": 3,
+  "templateSlots": [
+    {
+      "sortOrder": 1
+    },
+    {
+      "sortOrder": 2
+    },
+    {
+      "sortOrder": 3
+    }
+  ]
 }
 ```
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data.p_changes` contiene el resultado JSON de la operación. Entre sus campos aparecen `name`, `description`, `maxAttributes`, `imageTemplate`, `templateSlots`, `id`, `sortOrder`. La forma anidada corresponde al resultado del recurso.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data.p_changes` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "p_changes": {
+      "name": "Nombre actualizado"
+    }
+  },
+  "message": "Template updated successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -59,12 +86,21 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_updatetemplate`
-  - Recibe: `p_id_template INT`, `p_change_name VARCHAR(100)`, `p_change_description VARCHAR(255)`, `p_change_max_attributes INT`, `p_change_image_template VARCHAR(255)`, `p_template_slots JSONB`.
-  - Devuelve: `OUT p_changes JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_updatetemplate(
+  IN p_id_template INT,
+  IN p_change_name VARCHAR(100),
+  IN p_change_description VARCHAR(255),
+  IN p_change_max_attributes INT,
+  IN p_change_image_template VARCHAR(255),
+  IN p_template_slots JSONB,
+  OUT p_changes JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/template/template.controller.ts` · `collector_app/src/template/template.service.ts` · `collector_app/src/template/dto/update-template.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

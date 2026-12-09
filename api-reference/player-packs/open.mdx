@@ -25,6 +25,173 @@ No necesita body para esta operación.
 
 **HTTP 201.** `status`, `message` y `data` con openingId, playerPackId, packId, openedAt y cards. Cada resultado de cards incluye slotOrder, card, rarity, grade y cardUnlocked. El objeto card conserva image_url y back_image_url en este contrato.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "openingId": 1,
+    "playerPackId": 1,
+    "packId": 1,
+    "openedAt": "2026-12-09T15:00:00.000Z",
+    "cards": [
+      {
+        "slotOrder": 1,
+        "card": {
+          "id": 1,
+          "name": "Card de ejemplo 1",
+          "image_url": "cards/front/ejemplo.webp",
+          "back_image_url": "collectors/card-back/ejemplo.webp"
+        },
+        "rarity": {
+          "id": 1,
+          "name": "COMMON"
+        },
+        "grade": 8.5,
+        "cardUnlocked": true
+      },
+      {
+        "slotOrder": 2,
+        "card": {
+          "id": 2,
+          "name": "Card de ejemplo 2",
+          "image_url": "cards/front/ejemplo.webp",
+          "back_image_url": "collectors/card-back/ejemplo.webp"
+        },
+        "rarity": {
+          "id": 1,
+          "name": "COMMON"
+        },
+        "grade": 8.5,
+        "cardUnlocked": true
+      },
+      {
+        "slotOrder": 3,
+        "card": {
+          "id": 3,
+          "name": "Card de ejemplo 3",
+          "image_url": "cards/front/ejemplo.webp",
+          "back_image_url": "collectors/card-back/ejemplo.webp"
+        },
+        "rarity": {
+          "id": 1,
+          "name": "COMMON"
+        },
+        "grade": 8.5,
+        "cardUnlocked": true
+      },
+      {
+        "slotOrder": 4,
+        "card": {
+          "id": 4,
+          "name": "Card de ejemplo 4",
+          "image_url": "cards/front/ejemplo.webp",
+          "back_image_url": "collectors/card-back/ejemplo.webp"
+        },
+        "rarity": {
+          "id": 1,
+          "name": "COMMON"
+        },
+        "grade": 8.5,
+        "cardUnlocked": true
+      },
+      {
+        "slotOrder": 5,
+        "card": {
+          "id": 5,
+          "name": "Card de ejemplo 5",
+          "image_url": "cards/front/ejemplo.webp",
+          "back_image_url": "collectors/card-back/ejemplo.webp"
+        },
+        "rarity": {
+          "id": 1,
+          "name": "COMMON"
+        },
+        "grade": 8.5,
+        "cardUnlocked": true
+      },
+      {
+        "slotOrder": 6,
+        "card": {
+          "id": 6,
+          "name": "Card de ejemplo 6",
+          "image_url": "cards/front/ejemplo.webp",
+          "back_image_url": "collectors/card-back/ejemplo.webp"
+        },
+        "rarity": {
+          "id": 1,
+          "name": "COMMON"
+        },
+        "grade": 8.5,
+        "cardUnlocked": true
+      },
+      {
+        "slotOrder": 7,
+        "card": {
+          "id": 7,
+          "name": "Card de ejemplo 7",
+          "image_url": "cards/front/ejemplo.webp",
+          "back_image_url": "collectors/card-back/ejemplo.webp"
+        },
+        "rarity": {
+          "id": 1,
+          "name": "COMMON"
+        },
+        "grade": 8.5,
+        "cardUnlocked": true
+      },
+      {
+        "slotOrder": 8,
+        "card": {
+          "id": 8,
+          "name": "Card de ejemplo 8",
+          "image_url": "cards/front/ejemplo.webp",
+          "back_image_url": "collectors/card-back/ejemplo.webp"
+        },
+        "rarity": {
+          "id": 1,
+          "name": "COMMON"
+        },
+        "grade": 8.5,
+        "cardUnlocked": true
+      },
+      {
+        "slotOrder": 9,
+        "card": {
+          "id": 9,
+          "name": "Card de ejemplo 9",
+          "image_url": "cards/front/ejemplo.webp",
+          "back_image_url": "collectors/card-back/ejemplo.webp"
+        },
+        "rarity": {
+          "id": 1,
+          "name": "COMMON"
+        },
+        "grade": 8.5,
+        "cardUnlocked": true
+      },
+      {
+        "slotOrder": 10,
+        "card": {
+          "id": 10,
+          "name": "Card de ejemplo 10",
+          "image_url": "cards/front/ejemplo.webp",
+          "back_image_url": "collectors/card-back/ejemplo.webp"
+        },
+        "rarity": {
+          "id": 1,
+          "name": "COMMON"
+        },
+        "grade": 8.5,
+        "cardUnlocked": true
+      }
+    ]
+  },
+  "message": "Player pack opened successfully"
+}
+```
+
 ## Condiciones para integrar
 
 - El identificador de ruta es una unidad adquirida, no el ID de definición del Pack.
@@ -47,12 +214,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_open_player_pack`
-  - Recibe: `p_player_id INT`, `p_player_pack_id INT`.
-  - Devuelve: `OUT p_opening JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_open_player_pack(
+  IN p_player_id INT,
+  IN p_player_pack_id INT,
+  OUT p_opening JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/player_pack/player_pack.controller.ts` · `collector_app/src/player_pack/player_pack.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

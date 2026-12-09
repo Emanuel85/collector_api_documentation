@@ -28,7 +28,7 @@ No recibe body.
 
 **HTTP 200.** `status` y `data` con `app`, `backend` y `database`. `app` incluye channelCode, platform, installedVersion, installedBuild, latestVersion, latestBuild, minimumRequiredBuild, updateAvailable, updatePolicy, updateMethod, requiredAt, description y storeUrl. `backend.version` y `database.version` identifican los otros componentes.
 
-Ejemplo de forma de respuesta con valores ficticios:
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
 
 ```json
 {
@@ -37,9 +37,9 @@ Ejemplo de forma de respuesta con valores ficticios:
     "app": {
       "channelCode": "BETA_CLOSED",
       "platform": "android",
-      "installedVersion": "1.0.0",
+      "installedVersion": "0.1.0",
       "installedBuild": 19,
-      "latestVersion": "1.0.2",
+      "latestVersion": "0.3.0",
       "latestBuild": 21,
       "minimumRequiredBuild": 20,
       "updateAvailable": true,
@@ -50,10 +50,10 @@ Ejemplo de forma de respuesta con valores ficticios:
       "storeUrl": "https://play.google.com/store/apps/details?id=app.kivo.collect"
     },
     "backend": {
-      "version": "1.0.1"
+      "version": "0.4.0"
     },
     "database": {
-      "version": "1.0.0"
+      "version": "0.1.5"
     }
   }
 }
@@ -82,12 +82,19 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_get_release_check`
-  - Recibe: `p_platform VARCHAR`, `p_installed_version VARCHAR`, `p_installed_build INTEGER`, `p_channel_code VARCHAR`.
-  - Devuelve: `JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_get_release_check(
+  IN p_platform VARCHAR,
+  IN p_installed_version VARCHAR,
+  IN p_installed_build INTEGER,
+  IN p_channel_code VARCHAR DEFAULT NULL
+)
+RETURNS JSONB;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/release/release.controller.ts` · `collector_app/src/release/release.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

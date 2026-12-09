@@ -21,15 +21,30 @@ No declara guard de autenticación en el controller revisado. Esto describe la i
 
 Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos válidos del ambiente.
 
+Ejemplo basado en `BaseDeDatos/API Collector.yml`, contrastado con el DTO. Las credenciales y los datos personales se reemplazaron por valores ficticios. Los IDs y las imágenes deben existir en el ambiente de prueba.
+
 ```json
 {
-  "name": "Nombre de ejemplo"
+  "name": "Ejemplo 48"
 }
 ```
 
 ## Respuesta
 
 **HTTP 201.** `status`, `message` y `data` con las salidas `p_id` y `p_category_name`.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "p_id": 1,
+    "p_category_name": "Ejemplo"
+  },
+  "message": "Category created successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -44,12 +59,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_createcategory`
-  - Recibe: `p_name VARCHAR(60)`.
-  - Devuelve: `OUT p_id INT; OUT p_category_name VARCHAR(60)`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_createcategory(
+  IN p_name VARCHAR(60),
+  OUT p_id INT,
+  OUT p_category_name VARCHAR(60)
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/categories/categories.controller.ts` · `collector_app/src/categories/categories.service.ts` · `collector_app/src/categories/dto/create-categories.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

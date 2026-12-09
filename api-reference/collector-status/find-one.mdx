@@ -23,7 +23,23 @@ No recibe body.
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` id INT, name VARCHAR(40), description VARCHAR(255) `.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "id": 1,
+      "name": "Ejemplo",
+      "description": "Descripción de ejemplo"
+    }
+  ],
+  "message": "Collector status found successfully."
+}
+```
 
 ## Errores y tratamiento
 
@@ -38,12 +54,20 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_findone_collector_status`
-  - Recibe: `p_id_collector_status INT`.
-  - Devuelve: `TABLE( id INT, name VARCHAR(40), description VARCHAR(255) )`.
+```sql
+-- FUNCTION: firma de referencia
+fn_findone_collector_status(
+  IN p_id_collector_status INT
+)
+RETURNS TABLE (
+  id INT,
+  name VARCHAR(40),
+  description VARCHAR(255)
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/collector_status/collector_status.controller.ts` · `collector_app/src/collector_status/collector_status.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

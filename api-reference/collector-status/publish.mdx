@@ -25,6 +25,25 @@ No necesita body para esta operación.
 
 **HTTP 201.** `status`, `message` y `data` con el resultado de publicación.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "collector": {
+      "id": 1,
+      "name": "Ejemplo"
+    },
+    "status": {
+      "id": 1,
+      "name": "PUBLISHED"
+    }
+  },
+  "message": "Collector published successfully."
+}
+```
+
 ## Condiciones para integrar
 
 - Antes de publicar se exige dorso de colección, configuración, al menos una categoría y una rareza válida para su tipo.
@@ -46,12 +65,16 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_publish_collector`
-  - Recibe: `p_id_collector INT`.
-  - Devuelve: `OUT p_publish JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_publish_collector(
+  IN p_id_collector INT,
+  OUT p_publish JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

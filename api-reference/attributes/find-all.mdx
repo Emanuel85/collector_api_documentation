@@ -23,7 +23,42 @@ No recibe body.
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta. Campos declarados: ` collector JSONB, cards JSONB `.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene las filas devueltas por la consulta.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "collector": {
+        "id": 1,
+        "name": "Ejemplo"
+      },
+      "cards": [
+        {
+          "codeCard": 1,
+          "name": "Card de ejemplo",
+          "attributes": [
+            {
+              "id": 1,
+              "cardId": 1,
+              "templateId": 1,
+              "templateSlotId": 1,
+              "label": "Fuerza",
+              "imageUrl": null,
+              "dataType": "NUMBER",
+              "value": "10"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "message": "Attribute found successfully"
+}
+```
 
 ## Errores y tratamiento
 
@@ -38,12 +73,19 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_findallattributes`
-  - Recibe: `p_id_collector INT`.
-  - Devuelve: `TABLE( collector JSONB, cards JSONB )`.
+```sql
+-- FUNCTION: firma de referencia
+fn_findallattributes(
+  IN p_id_collector INT
+)
+RETURNS TABLE (
+  collector JSONB,
+  cards JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/attributes/attributes.controller.ts` · `collector_app/src/attributes/attributes.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

@@ -33,6 +33,29 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 **HTTP 200.** `status`, `message` y `data` con resultados por colección. Revisar el resultado individual antes de mostrar todo el lote como restaurado.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "playerId": 1,
+    "unfrozenCount": 1,
+    "failedCount": 0,
+    "results": [
+      {
+        "collectorId": 1,
+        "unfrozen": true,
+        "restoredStatusId": 1,
+        "errorCode": null,
+        "errorMessage": null
+      }
+    ]
+  },
+  "message": "Collector unfreeze request processed"
+}
+```
+
 ## Condiciones para integrar
 
 - Solo opera sobre colecciones del titular y no revierte una sanción de moderación.
@@ -52,12 +75,17 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_unfreeze_collectors`
-  - Recibe: `p_player_id INT`, `p_collector_ids INT[]`.
-  - Devuelve: `OUT p_result JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_unfreeze_collectors(
+  IN p_player_id INT,
+  IN p_collector_ids INT[],
+  OUT p_result JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts` · `collector_app/src/collector/dto/unfreeze-collectors.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

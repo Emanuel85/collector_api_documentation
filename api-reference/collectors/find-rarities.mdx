@@ -23,7 +23,38 @@ No recibe body.
 
 ## Respuesta
 
-**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `collector`, `id`, `name`, `collectorType`, `rarities`, `color`, `sortOrder`. La forma anidada corresponde al resultado del recurso.
+**HTTP 200.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "fn_find_rarities_by_collector": {
+        "collector": {
+          "id": 1,
+          "name": "Ejemplo"
+        },
+        "collectorType": {
+          "id": 1,
+          "name": "Ejemplo"
+        },
+        "rarities": [
+          {
+            "id": 1,
+            "name": "COMMON",
+            "color": "#915bd7",
+            "sortOrder": 1
+          }
+        ]
+      }
+    }
+  ],
+  "message": "Category found successfully."
+}
+```
 
 ## Errores y tratamiento
 
@@ -38,12 +69,16 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `fn_find_rarities_by_collector`
-  - Recibe: `p_id_collector INT`.
-  - Devuelve: `JSONB`.
+```sql
+-- FUNCTION: firma de referencia
+fn_find_rarities_by_collector(
+  IN p_id_collector INT
+)
+RETURNS JSONB;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/collector/collector.controller.ts` · `collector_app/src/collector/collector.service.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

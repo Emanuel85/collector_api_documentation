@@ -27,9 +27,42 @@ Sesión KiVo vigente y permiso para administrar la colección. Ver [autenticaci�
 | `startDate` | `string o null` | No | IsDateString |
 | `endDate` | `string o null` | No | IsDateString |
 
+Ejemplo de solicitud contrastado con el DTO y el servicio; utiliza valores ficticios.
+
+```json
+{
+  "maxPlayers": 50,
+  "startDate": null,
+  "endDate": null
+}
+```
+
 ## Respuesta
 
-**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. Entre sus campos aparecen `collectorConfigId`, `collector`, `id`, `name`, `maxPlayers`, `currentPlayers`, `minimumAllowedPlayers`, `unlimitedPlayers`, `startDate`, `endDate`, `hasEndDate`. La forma anidada corresponde al resultado del recurso.
+**HTTP 201.** El servicio devuelve `status: "success"` y `message`. `data` contiene el resultado JSON de la operación. La estructura completa del caso ilustrado se muestra a continuación.
+
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "collectorConfigId": 1,
+    "collector": {
+      "id": 1,
+      "name": "Ejemplo"
+    },
+    "maxPlayers": 50,
+    "currentPlayers": 0,
+    "minimumAllowedPlayers": 0,
+    "unlimitedPlayers": false,
+    "startDate": "2026-12-09T15:00:00.000Z",
+    "endDate": null,
+    "hasEndDate": false
+  },
+  "message": "Collector configuration created successfully."
+}
+```
 
 ## Errores y tratamiento
 
@@ -47,12 +80,19 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_create_collector_config`
-  - Recibe: `p_id_collector INT`, `p_max_players INT`, `p_start_date TIMESTAMP`, `p_end_date TIMESTAMP`.
-  - Devuelve: `OUT p_config JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_create_collector_config(
+  IN p_id_collector INT,
+  IN p_max_players INT,
+  IN p_start_date TIMESTAMP,
+  IN p_end_date TIMESTAMP,
+  OUT p_config JSONB
+);
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/collector_config/collector_config.controller.ts` · `collector_app/src/collector_config/collector_config.service.ts` · `collector_app/src/collector_config/dto/create-collector_config.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.

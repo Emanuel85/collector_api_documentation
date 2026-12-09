@@ -31,6 +31,26 @@ Ejemplo ilustrativo. Sustituir los identificadores y referencias por recursos v�
 
 **HTTP 200.** `status`, `message` y `data` con `requestId`, `playerId`, `operation`, `requestStatus`, `accountStatus`, `alreadyConfirmed` y `confirmedAt`. Según la operación puede incluir `revokedSessions`, `frozenCollectors`, `emailBlockUntil` y `avatarCleanupPending`.
 
+Ejemplo de estructura derivado del backend y las definiciones SQL locales. Los valores son ficticios; no es una respuesta capturada de Bruno.
+
+```json
+{
+  "status": "success",
+  "data": {
+    "requestId": 1,
+    "playerId": 1,
+    "operation": "DISABLE",
+    "requestStatus": "CONFIRMED",
+    "accountStatus": "DISABLED",
+    "alreadyConfirmed": false,
+    "revokedSessions": 1,
+    "frozenCollectors": 1,
+    "confirmedAt": "2026-12-09T15:00:00.000Z"
+  },
+  "message": "Account request confirmed"
+}
+```
+
 ## Condiciones para integrar
 
 - El body solo identifica la credencial del enlace. La operación y el titular ya están asociados a ella.
@@ -55,18 +75,32 @@ El formato exacto depende del origen del error. Consultar [respuestas y errores]
 
 ## Referencia técnica breve
 
-- `sp_confirm_player_account_disable`
-  - Recibe: `p_confirmation_token_hash VARCHAR`.
-  - Devuelve: `OUT p_result JSONB`.
-- `sp_confirm_player_account_reactivation`
-  - Recibe: `p_confirmation_token_hash VARCHAR`.
-  - Devuelve: `OUT p_result JSONB`.
-- `fn_getplayer_by_id`
-  - Recibe: `p_id INTEGER`.
-  - Devuelve: `JSONB`.
+```sql
+-- PROCEDURE: firma de referencia
+sp_confirm_player_account_disable(
+  IN p_confirmation_token_hash VARCHAR,
+  OUT p_result JSONB
+);
+```
+
+```sql
+-- PROCEDURE: firma de referencia
+sp_confirm_player_account_reactivation(
+  IN p_confirmation_token_hash VARCHAR,
+  OUT p_result JSONB
+);
+```
+
+```sql
+-- FUNCTION: firma de referencia
+fn_getplayer_by_id(
+  IN p_id INTEGER
+)
+RETURNS JSONB;
+```
 
 ## Fuentes de contraste
 
 `collector_app/src/auth/auth.controller.ts` · `collector_app/src/player-account/player-account.service.ts` · `collector_app/src/player-account/dto/confirm-player-account.dto.ts`.
 
-Revisión local: 4 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
+Revisión local de contratos y ejemplos: 9 de diciembre de 2026. La presencia de código o definiciones locales no confirma su despliegue.
