@@ -264,5 +264,9 @@
         "href": "mailto:kivo.collector@gmail.com"
       }
     ]
+  },
+  "appearance": {
+    "default": "dark",
+    "strict": false
   }
 }
